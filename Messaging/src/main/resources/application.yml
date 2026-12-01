@@ -1,0 +1,31 @@
+spring:
+  application:
+    name: messaging
+  config:
+    import: classpath:core-common.yml
+  mail:
+    host: ${CORE_MAIL_HOST:localhost}
+    port: ${CORE_MAIL_PORT:25}
+    username: ${CORE_MAIL_USERNAME:}
+    password: ${CORE_MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${CORE_MAIL_AUTH:false}
+      mail.smtp.starttls.enable: ${CORE_MAIL_TLS:false}
+
+server:
+  address: ${CORE_BIND_ADDRESS:127.0.0.1}
+  port: ${CORE_MESSAGING_PORT:18094}
+  servlet:
+    context-path: /messaging
+
+management:
+  health:
+    mail:
+      enabled: false
+
+email:
+  username: ${CORE_MAIL_FROM:${CORE_MAIL_USERNAME:}}
+
+miosen:
+  messaging:
+    credential-master-key: ${CORE_NOTIFY_MASTER_KEY:}

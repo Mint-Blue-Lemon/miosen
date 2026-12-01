@@ -1,0 +1,31 @@
+spring:
+  application:
+    name: system
+  config:
+    import: classpath:core-common.yml
+  liquibase:
+    change-log: classpath:db/core/master.xml
+
+server:
+  address: ${CORE_BIND_ADDRESS:127.0.0.1}
+  port: ${CORE_SYSTEM_PORT:18093}
+  servlet:
+    context-path: /management
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+miosen:
+  bootstrap:
+    admin-password: ${CORE_ADMIN_PASSWORD:}
+  social:
+    frontend-base-url: ${CORE_FRONTEND_URL:http://localhost:5186}
+  registration:
+    enabled: ${CORE_REGISTRATION_ENABLED:false}
+    password-enabled: ${CORE_REGISTRATION_ENABLED:false}
+    social-enabled: true
+    tenant-self-service-enabled: ${CORE_TENANT_SELF_SERVICE_ENABLED:false}
+    require-contact-verification: false

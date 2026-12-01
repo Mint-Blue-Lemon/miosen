@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: gateway
+  main:
+    web-application-type: reactive
+  config:
+    import: classpath:core-common.yml
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: auth
+              uri: lb://auth
+              predicates:
+                - Path=/common/**
+            - id: messaging
+              uri: lb://messaging
+              predicates:
+                - Path=/messaging/**
+            - id: system-oss
+              uri: lb://auth
+              predicates:
+                - Path=/management/oss/**
+              metadata:
+                miosen.gateway.service-name: auth
+                miosen.gateway.external-path-prefix: /management/oss
+                miosen.gateway.downstream-path-prefix: /common/oss
+              filters:
+                - RewritePath=/management/?(?<segment>.*),/common/$\{segment}
+            - id: system
+              uri: lb://system
+              predicates:
+                - Path=/management/**
+
+server:
+  address: ${CORE_BIND_ADDRESS:127.0.0.1}
+  port: ${CORE_GATEWAY_PORT:18091}

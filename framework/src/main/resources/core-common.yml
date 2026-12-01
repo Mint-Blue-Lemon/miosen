@@ -1,0 +1,75 @@
+spring:
+  cloud:
+    nacos:
+      discovery:
+        enabled: false
+      config:
+        import-check:
+          enabled: false
+    discovery:
+      client:
+        simple:
+          instances:
+            auth:
+              - uri: ${CORE_AUTH_URI:http://127.0.0.1:18092}
+            system:
+              - uri: ${CORE_SYSTEM_URI:http://127.0.0.1:18093}
+            messaging:
+              - uri: ${CORE_MESSAGING_URI:http://127.0.0.1:18094}
+            gateway:
+              - uri: ${CORE_GATEWAY_URI:http://127.0.0.1:18091}
+  nacos:
+    config:
+      enabled: false
+      import-check:
+        enabled: false
+  datasource:
+    url: ${CORE_DB_URL:jdbc:mysql://127.0.0.1:3306/miosen_core?serverTimezone=UTC&characterEncoding=utf8}
+    username: ${CORE_DB_USER:miosen_core}
+    password: ${CORE_DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    druid:
+      initial-size: 1
+      max-active: 12
+      validation-query: SELECT 1
+      stat-view-servlet:
+        enabled: false
+  data:
+    redis:
+      host: ${CORE_REDIS_HOST:127.0.0.1}
+      port: ${CORE_REDIS_PORT:6379}
+      password: ${CORE_REDIS_PASSWORD:}
+      database: ${CORE_REDIS_DATABASE:0}
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 101MB
+  jackson:
+    time-zone: UTC
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+
+miosen:
+  deploy:
+    mode: ${CORE_DEPLOY_MODE:gateway}
+    jwt:
+      secret: ${CORE_JWT_SECRET}
+  redis:
+    key-prefix: "miosen-core:"
+  tenant:
+    enabled: ${CORE_TENANCY_ENABLED:false}
+  auth:
+    access-token-expire: 15m
+    refresh-token-expire: 7d
+
+cors:
+  allowed-origins: ${CORE_ALLOWED_ORIGINS:http://localhost:*,http://127.0.0.1:*}
