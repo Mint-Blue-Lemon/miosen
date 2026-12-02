@@ -26,7 +26,9 @@ GRANT ALL ON miosen_core.* TO 'miosen_core'@'localhost';
 | `CORE_UPLOAD_DIR`、`CORE_UPLOAD_CHUNK_DIR` | 文件和上传分片，默认 `./data/uploads` 与 `./data/chunks`；部署时给单体或 auth 配置可写的持久化目录 |
 | `CORE_BIND_ADDRESS`、`CORE_STANDALONE_PORT` | 单体默认监听 `127.0.0.1:18091`；同机反代时保留回环地址 |
 
-在启动进程的环境中提供变量，不需要 `.env`。例如在 Bash 中：
+在启动进程的环境中提供变量，不需要 `.env`。也可以填写[外部 YAML 示例](../deploy/config/local-runtime.example.yml)并用 `spring.config.additional-location` 指向项目外文件。需要数据库、Redis 容器，或希望应用统一从 Nacos 获取配置，请使用 [Nacos 与基础配置](nacos.md) 中随仓的模板及操作步骤。
+
+在 Bash 中设置变量：
 
 ```bash
 export CORE_DB_USER=miosen_core

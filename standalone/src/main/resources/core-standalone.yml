@@ -60,3 +60,10 @@ miosen:
     require-contact-verification: false
   messaging:
     credential-master-key: ${CORE_NOTIFY_MASTER_KEY:}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: nacos
+    import: classpath:core-nacos.yml

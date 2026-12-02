@@ -2,6 +2,8 @@
 
 这里的部署样例不需要 Nacos、Kubernetes 或原产品环境。先按[启动文档](local-start.md)建立独立空库并完成构建。只有 Nginx 对外提供站点和 API；应用端口、MySQL 和 Redis 不向公网开放。
 
+可选 [Nacos 模式](nacos.md)提供六个基础模板、配置导入与验证工具，支持单体读取配置和微服务注册发现。服务器仅保存受限权限的连接 YAML，实际业务连接配置由 Nacos 提供。数据库、租户、签名及加密密钥仍按维护窗口协调重启；修改 Nacos 不替代数据库迁移。
+
 ## 启动与反代
 
 1. 使用专用系统账户和服务管理器启动应用。默认仅启动 `standalone-1.0-SNAPSHOT.jar`；若要分进程部署，按文档依次启动 system、auth、Messaging 与 Gateway。配置数据库、Redis、JWT 密钥和租户模式，同机反代时保留 `CORE_BIND_ADDRESS=127.0.0.1`。首次初始化后，从单体或 system 的服务配置移除 `CORE_ADMIN_PASSWORD`。

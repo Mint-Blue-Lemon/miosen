@@ -36,3 +36,10 @@ spring:
 server:
   address: ${CORE_BIND_ADDRESS:127.0.0.1}
   port: ${CORE_GATEWAY_PORT:18091}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: nacos
+    import: classpath:core-nacos.yml

@@ -165,6 +165,8 @@ flowchart LR
 | [`framework/`](framework/) | 安全过滤器、服务间调用约定、租户与部门权限拦截器、共享配置 |
 | [`Entity/`](Entity/) | 共享实体、请求和响应模型；`BaseEntity` 提供 `tenantId` 等公共字段 |
 | [`db-migration/`](db-migration/) | 以 [`db/core/master.xml`](db-migration/src/main/resources/db/core/master.xml) 管理框架表、默认目录和授权种子 |
+| [`deploy/`](deploy/) | Nacos 配置模板、外部 YAML 示例及本地 MySQL、Redis、Nacos 容器配置 |
+| [`scripts/nacos_config.py`](scripts/nacos_config.py) | 生成环境配置、导入 Nacos、检查差异与覆盖前备份 |
 
 项目以 [`pom.xml`](pom.xml) 固定 Java 21、Spring Boot 4、Spring Cloud 2025.1 及 MyBatis-Plus 3.5 系列，表结构由 Liquibase 管理，缓存和会话依赖 Redis。配套前端使用 Vue 3、TypeScript、Vite、Element Plus 和 Pinia。
 
@@ -184,6 +186,10 @@ flowchart LR
 ## 运行配置
 
 基础默认值以 [`core-common.yml`](framework/src/main/resources/core-common.yml) 为准；单体专属值在 [`core-standalone.yml`](standalone/src/main/resources/core-standalone.yml)，微服务各自从模块的 `application.yml` 读取配置。
+
+**需要集中管理配置时，启用 `nacos` profile。** 仓库提供公共、system、auth、gateway、messaging 和单体共六个 Data ID 模板。按 [Nacos 配置指南](docs/nacos.md)生成、导入和回读检查后，应用只需提供 Nacos 连接资料；首次初始化额外提供管理员密码。单体只读取远程配置，微服务同时启用注册发现。基础配置修改后协调重启，不支持随意热切换租户或签名密钥。
+
+不使用 Nacos 时，可将 [`local-runtime.example.yml`](deploy/config/local-runtime.example.yml)填写后放在项目外，通过 `--spring.config.additional-location=file:/etc/miosen-core/runtime.yml`加载。已有的环境变量方式继续可用；两种方式都不要求 `.env`。本地缺少 MySQL、Redis 时提供[独立持久卷的容器示例](deploy/docker/compose.yml)。
 
 | 配置 | 默认值或用途 |
 | --- | --- |
@@ -227,6 +233,7 @@ flowchart LR
 | 现象 | 排查方法 |
 | --- | --- |
 | MySQL `Access denied` 或提示 `using password: NO` | 检查 Java 所在终端或服务进程是否注入了 `CORE_DB_PASSWORD`，再用同一地址、用户和库从 MySQL 客户端确认认证。容器内的 `127.0.0.1` 指容器自身；远程连接应按[部署指南](docs/deploy.md)配置 TLS |
+| Nacos 配置缺失或应用启动失败 | 用 `scripts/nacos_config.py check` 核对命名空间 ID、分组及两个导入文件；控制台端口和 SDK 端口不能混用，见 [Nacos 排查](docs/nacos.md#生效规则与验收) |
 | Liquibase 拒绝安装到非空库 | 首装需要单独的空库。先核对 `CORE_DB_URL`，不要直接删除已有数据或 Liquibase 记录来绕过检查 |
 | 首次启动提示 `Set CORE_ADMIN_PASSWORD`，或重启后新密码无效 | 初始化只在没有用户记录时创建 `admin`。首次提供符合长度的密码；已有环境改密走后台，不用首次安装变量替代 |
 | Windows 报 `Unable to establish loopback connection` | 若堆栈包含 `UnixDomainSockets.connect0`，按[本地启动](docs/local-start.md#2-后端)临时指定不存在的短路径作为 `jdk.net.unixdomain.tmpdir`，不改全局配置 |

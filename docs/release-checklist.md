@@ -10,6 +10,8 @@
 
 ## 固定提交的联合验收
 
+`Verify backend` 使用随仓 Compose 文件验证本地基础设施。使用 Nacos 的发行版本还须通过其中四组 Nacos 检查，并按 [Nacos 配置指南](nacos.md)核对导入、缺失配置时的启动保护及监控信息边界。联合前端验收默认不依赖 Nacos，不能替代这四组接入检查。
+
 1. 确定将要发布的后端和前端完整 SHA。验证 PR 的提交只能说明 PR 通过；Squash 合并后的提交有新 SHA，发行前需按最终配对再跑一次。
 2. 在后端仓库 **Actions → Verify paired release → Run workflow** 选定指向目标后端提交的分支，填写 `frontend_repository`（常规发行填 `Mint-Blue-Lemon/miosen-vue`）和 `frontend_sha`。私有前端需要维护者给后端 Actions 设置仅能读取该前端源码的 `CORE_FRONTEND_READ_TOKEN`。前端公开后可用默认只读凭据，不使用开发者的全权限令牌。
 3. 核对运行摘要里的后端和前端 SHA 都是目标提交。四组必须通过：单体／微服务各自在租户关闭、开启时，使用临时 MySQL、Redis 和 Nginx 验收生产包。任何一边更新后重跑配套验收。
