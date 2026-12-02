@@ -67,7 +67,7 @@ services:
       CORE_TENANT_SELF_SERVICE_ENABLED: ${CORE_TENANT_SELF_SERVICE_ENABLED:-false}
       CORE_FRONTEND_URL: http://127.0.0.1:${CORE_WEB_PORT:-5186}
     volumes:
-      - backend-credentials:/run/miosen/credentials:ro
+      - backend-credentials:/run/miosen:ro
       - backend-data:/app/data
     healthcheck:
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:18091/actuator/health/readiness"]

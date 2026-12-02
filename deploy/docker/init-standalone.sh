@@ -2,7 +2,8 @@
 set -eu
 umask 077
 
-app=/credentials/backend
+backend=/credentials/backend
+app=$backend/credentials
 
 random_secret() {
     file=$1
@@ -29,6 +30,7 @@ share_secret() {
 
 case ${1:-init} in
     init)
+        install -d -m 0755 "$app"
         random_secret "$app/CORE_DB_PASSWORD" 10001:10001
         random_secret "$app/CORE_REDIS_PASSWORD" 10001:10001
         random_secret "$app/CORE_JWT_SECRET" 10001:10001
@@ -36,13 +38,13 @@ case ${1:-init} in
         random_secret /credentials/mysql/root-password 0:0
         share_secret "$app/CORE_DB_PASSWORD" /credentials/mysql/password
         share_secret "$app/CORE_REDIS_PASSWORD" /credentials/redis/password
-        if [ ! -f "$app/.admin-issued" ]; then
+        if [ ! -f "$backend/.admin-issued" ]; then
             random_secret "$app/CORE_ADMIN_PASSWORD" 10001:10001
-            touch "$app/.admin-issued"
+            touch "$backend/.admin-issued"
         fi
         ;;
     retire-admin)
-        test -f "$app/.admin-issued"
+        test -f "$backend/.admin-issued"
         rm -f "$app/CORE_ADMIN_PASSWORD"
         ;;
     *) printf 'Expected init or retire-admin.\n' >&2; exit 2 ;;
