@@ -13,7 +13,7 @@
 `Verify backend` 使用随仓 Compose 文件验证本地基础设施。使用 Nacos 的发行版本还须通过其中四组 Nacos 检查，并按 [Nacos 配置指南](nacos.md)核对导入、缺失配置时的启动保护及监控信息边界。联合前端验收默认不依赖 Nacos，不能替代这四组接入检查。
 
 1. 确定将要发布的后端和前端完整 SHA。验证 PR 的提交只能说明 PR 通过；Squash 合并后的提交有新 SHA，发行前需按最终配对再跑一次。
-2. 在后端仓库 **Actions → Verify paired release → Run workflow** 选定指向目标后端提交的分支，填写 `frontend_repository`（常规发行填 `Mint-Blue-Lemon/miosen-vue`）和 `frontend_sha`。私有前端需要维护者给后端 Actions 设置仅能读取该前端源码的 `CORE_FRONTEND_READ_TOKEN`。前端公开后可用默认只读凭据，不使用开发者的全权限令牌。
+2. 在后端仓库 **Actions → Verify paired release → Run workflow** 选定指向目标后端提交的分支，填写 `frontend_repository`（常规发行填 `Mint-Blue-Lemon/miosen-vue`）和 `frontend_sha`。私有前端可在其 Deploy keys 中登记专用 SSH 公钥，不勾选写权限，在后端 Actions Secrets 将配对私钥命名为 `CORE_FRONTEND_DEPLOY_KEY`。也可使用仅有前端仓库 `Contents: read` 的 `CORE_FRONTEND_READ_TOKEN`，只需配置一种。前端公开后删除专用 Secret 和 Deploy Key，使用默认只读凭据。不使用开发者的全权限令牌。
 3. 核对运行摘要里的后端和前端 SHA 都是目标提交。原生四组必须通过：单体／微服务各自在租户关闭、开启时，使用临时 MySQL、Redis 和 Nginx 验收生产包。容器两组也必须通过：从干净的双仓源码构建[全套 Compose](docker-quickstart.md)，验证登录、动态菜单、文件、修改初始密码、退役初始化凭据和重建持久化。任何一边更新后重跑配套验收。
 
 ## 版本记录
