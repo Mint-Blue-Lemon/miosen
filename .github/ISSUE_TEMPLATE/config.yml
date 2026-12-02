@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 私密报告安全问题
+    url: https://github.com/Mint-Blue-Lemon/miosen/security
+    about: 不在公开 Issue、PR 或群聊提交安全漏洞细节、账号和密钥。

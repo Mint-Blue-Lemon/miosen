@@ -11,10 +11,15 @@ CORE_JWT_SECRET: "REPLACE_WITH_BASE64_KEY_OF_AT_LEAST_32_BYTES"
 CORE_TENANCY_ENABLED: false
 CORE_REGISTRATION_ENABLED: false
 CORE_TENANT_SELF_SERVICE_ENABLED: false
+# Nginx 同机反代；单体或 Gateway 默认使用同一个入口端口，不同时启动。
+CORE_BIND_ADDRESS: "127.0.0.1"
+CORE_STANDALONE_PORT: 18091
 CORE_ALLOWED_ORIGINS: "https://core.example.com"
 CORE_FRONTEND_URL: "https://core.example.com"
 CORE_UPLOAD_DIR: "/var/lib/miosen-core/uploads"
 CORE_UPLOAD_CHUNK_DIR: "/var/lib/miosen-core/chunks"
+# 静态微服务跨主机部署：按需为各进程设置 CORE_*_PORT 和调用方的 CORE_*_URI。
+# 远程 MySQL：在 CORE_DB_URL 添加 sslMode=VERIFY_IDENTITY，并配置 JVM 信任链。
 # 配置外部通知渠道前，设置独立的 32 字节 Base64 加密密钥：
 # CORE_NOTIFY_MASTER_KEY: "REPLACE_WITH_INDEPENDENT_BASE64_KEY"
 # 仅首次启动单体或 system 时设置，之后删除：

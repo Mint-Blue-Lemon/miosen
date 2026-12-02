@@ -25,7 +25,7 @@
 | [`deploy/docker/compose.yml`](../deploy/docker/compose.yml) | 可选的本地 MySQL、Redis，使用独立持久卷 |
 | [`deploy/docker/nacos.yml`](../deploy/docker/nacos.yml) | 可选的本地 Nacos 3，鉴权开启、内置数据库持久化 |
 
-Nacos 服务器自身的配置库与应用业务库不同。本地示例用持久卷保存 Nacos 内置数据库，不需要把 Nacos 的表导入 `miosen_core`。生产集群、外部配置库备份与高可用需按 Nacos 官方部署方案单独配置。
+Nacos 服务器自身的配置库与应用业务库不同。本地示例用持久卷保存 Nacos 内置数据库，不需要把 Nacos 的表导入 `miosen_core`。生产集群、外部配置库备份与高可用需按 Nacos 官方部署方案单独配置。应用变量的完整说明见[配置索引](configuration.md)。
 
 ## 1. 准备基础设施
 
@@ -138,7 +138,7 @@ java -jar standalone/target/standalone-1.0-SNAPSHOT.jar --spring.profiles.active
 
 基础配置按启动时加载设计，导入项显式关闭热刷新。数据库连接、租户开关、签名及加密密钥等应经过协调重启；不能保证随意修改 Nacos 后每个 Bean 会即时一致。已有多租户数据不得直接关闭隔离，改密钥也不是普通配置更新。后台字典、通知模板等业务配置仍按各自数据库逻辑生效。
 
-公共配置先加载、服务配置后加载；Nacos 远程配置覆盖随包默认值。Spring 标准命令行和对应的系统环境属性仍可覆盖配置，排查时检查服务管理器实际注入项。不要把 Nacos 的连接凭据只放在 Nacos 自己里面，否则首次连接时无法读取。
+公共配置先加载、服务配置后加载；Nacos 远程配置覆盖随包默认值。`CORE_*` 变量用于渲染模板，不会自动覆盖远程 YAML 中已经写入的值。直接设置对应的 Spring 标准属性、命令行参数仍可能覆盖配置，排查时检查服务管理器实际注入项。不要把 Nacos 的连接凭据只放在 Nacos 自己里面，否则首次连接时无法读取。
 
 1. `check` 确认 Data ID、命名空间 ID、分组和内容一致。
 2. 启动后检查就绪、`/management/user/login` 的租户模式、管理员登录以及匿名用户列表返回 401。

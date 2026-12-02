@@ -23,3 +23,10 @@ Nacos 接入增加四个检查：`Nacos build and smoke (standalone, tenant fals
 当前 GitHub 套餐下，两个私有框架仓库的分支保护和规则集均不可启用。合并方式不会阻止 Git 直推；在保护实际启用前，PR 流程是维护约定，推送权限只授予需要的维护者。仓库不自动公开或升级；维护者手动公开框架仓，或保留私有并升级到支持保护的套餐后，再启用上述规则。原产品仓库不在此变更范围。
 
 分支规则保护特定分支。若另需对所有分支限制推送文件路径、扩展名或大小，要单独评估 GitHub Push Ruleset 的套餐支持；它不是必需 PR 或分支保护的替代品，也不能替代凭据扫描。
+
+## 对外维护
+
+- 「About」填写框架定位、技术标签及配套仓库地址，避免把原产品生产站点作为演示环境。Issue 和 PR 使用随仓模板，安全问题走私密报告。
+- 在 GitHub **Settings → Code security** 中启用私密漏洞报告，并用非维护者身份确认 **Security → Advisories → Report a vulnerability** 可以打开。入口不支持时，由维护者公布可用的私密渠道。
+- 公开后允许外部贡献者通过 Fork 提交 PR；保留首次外部工作流的审批和受限的 `GITHUB_TOKEN` 权限。不要为了让测试跑通给 Fork 发送仓库 Secret。固定配对工作流由维护者按需运行。
+- 合并依赖更新前查看变更及 CI：后端 Maven、前端 npm、GitHub Actions 由 Dependabot 提醒；容器基础镜像随应用验收更新，不只修改版本号后直接发布。

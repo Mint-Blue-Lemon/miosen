@@ -2,7 +2,7 @@
 
 只想在空库验证登录时，优先使用 [Docker 单体快速开始](docker-quickstart.md)。以下为源码调试和原生部署：Java 和前端在宿主机运行，可选用基础设施 Compose 提供独立的 MySQL、Redis。
 
-所有命令从仓库根目录执行，除非标注了工作目录。使用独立本地 MySQL/Redis，与其他系统共用实例时至少为基础版分配独立数据库、用户和 Redis 逻辑库。部分接口策略和锁使用共享键名，不能同用一个 Redis 逻辑库。真实租户数据不可在关闭租户隔离的实例中运行。
+所有命令从仓库根目录执行，除非标注了工作目录。后端需要 JDK 21 和 Maven 3.9.x，前端需要 Node.js 22.18+（22.x）或 24.11+；先用 `mvn -v` 确认 Maven 实际使用 JDK 21。使用独立本地 MySQL/Redis，与其他系统共用实例时至少为基础版分配独立数据库、用户和 Redis 逻辑库。部分接口策略和锁使用共享键名，不能同用一个 Redis 逻辑库。真实租户数据不可在关闭租户隔离的实例中运行。
 
 ## 1. 配置数据库和 Redis
 
@@ -28,7 +28,7 @@ GRANT ALL ON miosen_core.* TO 'miosen_core'@'localhost';
 | `CORE_UPLOAD_DIR`、`CORE_UPLOAD_CHUNK_DIR` | 文件和上传分片，默认 `./data/uploads` 与 `./data/chunks`；部署时给单体或 auth 配置可写的持久化目录 |
 | `CORE_BIND_ADDRESS`、`CORE_STANDALONE_PORT` | 单体默认监听 `127.0.0.1:18091`；同机反代时保留回环地址 |
 
-在启动进程的环境中提供变量，不需要 `.env`。也可以填写[外部 YAML 示例](../deploy/config/local-runtime.example.yml)并用 `spring.config.additional-location` 指向项目外文件。需要数据库、Redis 容器，或希望应用统一从 Nacos 获取配置，请使用 [Nacos 与基础配置](nacos.md) 中随仓的模板及操作步骤。
+在启动进程的环境中提供变量，不需要 `.env`。也可以填写[外部 YAML 示例](../deploy/config/local-runtime.example.yml)并用 `spring.config.additional-location` 指向项目外文件。各配置方式的适用范围、实际默认值和覆盖关系见[配置索引](configuration.md)。需要数据库、Redis 容器，或希望应用统一从 Nacos 获取配置，请使用 [Nacos 与基础配置](nacos.md) 中随仓的模板及操作步骤。
 
 在 Bash 中设置变量：
 
@@ -59,7 +59,7 @@ $env:CORE_JWT_SECRET = [Convert]::ToBase64String($bytes)
 
 在两种启动方式中选一种。两者都由 Liquibase 初始化框架表和授权种子，首次安装以 `CORE_ADMIN_PASSWORD` 建立 `admin`。不要用已存在其他应用表的库；成功初始化后可移除首次安装密码。
 
-如果 Windows 上使用的 JDK 在 **测试或启动** 时报告 `Unable to establish loopback connection`，且堆栈包含 `UnixDomainSockets.connect0`，可在当前 PowerShell 临时设置 `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=C:/core-loopback-unused`（选一个不存在的短路径），让 JDK 回退到 TCP 回环。不需要改系统级配置。
+如果 Windows 上使用的 JDK 在 **测试或启动** 时报告 `Unable to establish loopback connection`，且堆栈包含 `UnixDomainSockets.connect0`，可在当前 PowerShell 临时执行 `$env:JAVA_TOOL_OPTIONS = '-Djdk.net.unixdomain.tmpdir=C:/core-loopback-unused'`（选一个不存在的短路径），让 JDK 回退到 TCP 回环。已有 JVM 参数时保留原值并追加，不改系统级配置。
 
 ### 单体（推荐）
 
@@ -76,7 +76,7 @@ java -jar standalone/target/standalone-1.0-SNAPSHOT.jar
 mvn verify
 ```
 
-分别在四个终端按表中顺序启动。第一次安装必须等 system 的就绪检查返回 `UP`，再启动 auth 和 Messaging；两者就绪后再启动 Gateway。端口可连接或日志显示 `Started` 不代表迁移、初始管理员和接口策略已准备完毕。
+分别在四个终端按表中顺序启动。各终端环境变量不会自动共享：每个进程需要相同的数据库、Redis、JWT 和租户配置，或者显式加载同一份[外部 YAML](configuration.md#原生进程)。`CORE_ADMIN_PASSWORD` 仅交给负责初始化的 system。第一次安装必须等 system 的就绪检查返回 `UP`，再启动 auth 和 Messaging；两者就绪后再启动 Gateway。端口可连接或日志显示 `Started` 不代表迁移、初始管理员和接口策略已准备完毕。
 
 | 服务 | 命令 | 本地就绪检查 |
 | --- | --- | --- |
@@ -108,7 +108,7 @@ npm run dev
 
 登录地址为 `http://127.0.0.1:5186/login`。浏览器验收使用独立测试数据库、Redis 和上传目录，会写入测试账号、企业和文件，不要对生产库运行。启动测试后端前设置 `CORE_REGISTRATION_ENABLED=true`；多租户验收在另一空库中同时设置 `CORE_TENANCY_ENABLED=true` 和 `CORE_TENANT_SELF_SERVICE_ENABLED=true`。
 
-在前端测试终端设置 `CORE_E2E_URL=http://127.0.0.1:5186`、`CORE_ADMIN_PASSWORD` 为该测试库管理员的当前密码，以及 `CORE_E2E_EXPECT_TENANCY=true` 或 `false`。缺少配置、注册未开启或租户模式不匹配会使验收失败。按[前端验收指南](https://github.com/Mint-Blue-Lemon/miosen-vue/blob/main/docs/deploy-and-test.md#端到端检查)启动站点并执行：
+在前端测试终端设置 `CORE_E2E_URL=http://127.0.0.1:5186`、`CORE_ADMIN_PASSWORD` 为该测试库管理员的当前密码，以及 `CORE_E2E_EXPECT_TENANCY=true` 或 `false`。缺少配置或注册、租户模式与预期不匹配会使验收失败；验收默认关闭注册的安装时，另设 `CORE_E2E_EXPECT_REGISTRATION=false`。按[前端验收指南](https://github.com/Mint-Blue-Lemon/miosen-vue/blob/main/docs/deploy-and-test.md#端到端检查)启动站点并执行：
 
 ```sh
 npx playwright install chromium

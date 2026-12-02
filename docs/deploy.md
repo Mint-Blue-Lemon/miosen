@@ -8,16 +8,23 @@
 
 ## 启动与反代
 
-1. 使用专用系统账户和服务管理器启动应用。默认仅启动 `standalone-1.0-SNAPSHOT.jar`；若要分进程部署，按文档依次启动 system、auth、Messaging 与 Gateway。配置数据库、Redis、JWT 密钥和租户模式，同机反代时保留 `CORE_BIND_ADDRESS=127.0.0.1`。首次初始化后，从单体或 system 的服务配置移除 `CORE_ADMIN_PASSWORD`。
-2. 将 `miosen-vue` 的 `dist/` 部署到专用站点目录，采用前端仓库的 `deploy/nginx/core.conf`，把 `root` 改成站点目录。配置自己的 `server_name`、443 监听与证书，80 仅跳转至 HTTPS。将 `CORE_ALLOWED_ORIGINS` 设为站点的确切 HTTPS 来源（例如 `https://core.example.com`）。三个 API 前缀保持原样转给单体或网关，默认上游均为 `127.0.0.1:18091`。API 不应回退为 SPA 页面。
-3. 运行 `nginx -t` 后再重载。打开 `/login` 并刷新，确认管理页面直达也可加载。确认 `/management/user/login` 返回登录配置而非 HTML、匿名访问 `/management/user/page` 被拒绝，且未找到的 `/assets/` 文件返回 404。
+1. 使用专用系统账户和服务管理器启动应用。默认仅启动 `standalone-1.0-SNAPSHOT.jar`；若要分进程部署，按文档依次启动 system、auth、Messaging 与 Gateway。配置数据库、Redis、JWT 密钥和租户模式，同机反代时保留 `CORE_BIND_ADDRESS=127.0.0.1`。首次初始化后改掉管理员初始密码，从单体或 system 的服务配置移除 `CORE_ADMIN_PASSWORD`。
+2. 将 `miosen-vue` 的 `dist/` 部署到专用站点目录，采用前端仓库的 [Nginx HTTPS 样例](https://github.com/Mint-Blue-Lemon/miosen-vue/blob/main/deploy/nginx/https.conf.example)。替换示例域名（包括 HTTP 重定向地址）、证书路径和站点根目录。将 `CORE_ALLOWED_ORIGINS`、`CORE_FRONTEND_URL` 设为站点的确切 HTTPS 来源（例如 `https://core.example.com`）。三个 API 前缀保持原样转给单体或网关，默认上游均为 `127.0.0.1:18091`。API 不应回退为 SPA 页面。
+3. 运行 `nginx -t` 后再重载。打开 `/login` 并刷新，确认管理页面直达也可加载。确认 `/management/user/login` 返回登录配置而非 HTML、匿名访问 `/management/user/page` 被拒绝，且未找到的 `/assets/` 文件返回 404。验证 80 跳转到 HTTPS、证书链和站点域名匹配，检查到期续期与重载。
 
 Nginx 样例的上传上限与后端的 `101MB` 请求上限配套。确认没有覆盖应用已设置的下载响应头。样例会覆盖客户端提供的转发 IP 请求头；若前面还有受控的反代，只能从该反代的已知地址信任真实 IP。第三方登录使用正确的 `CORE_FRONTEND_URL` 和供应商 HTTPS 回调地址。默认不开放自助注册，外部渠道需单独配置与验收。
+
+### 最小部署边界
+
+- 管理入口装在单独域名的根路径。不向公网暴露应用内部监听端口、数据库、Redis、Nacos 管理端或配置文件。Nacos 模式按内网规划放通客户端及注册端口；仅允许可信服务访问。
+- 用独立数据库账号、Redis 和持久目录；远程 MySQL 配置 TLS 主机名验证，示例见[配置索引](configuration.md#原生进程)。项目外的运行配置仅允许运行账号和维护者读取。不要开启代理日志中的请求正文、认证头或查询参数。
+- 默认本地下载地址可按链接访问，适合头像等公开文件。菜单或文件列表权限不能保护已分享的下载链接。需要存放私密文件时先接入带资源鉴权的下载流程，不能把默认公开下载当作私有对象存储。
+- 基础版没有现成的线上账号或供应商密钥。邮件、短信、OSS、第三方登录在独立测试环境验收后再启用；未配置时使用站内通知和本地存储即可体验主流程。
 
 ## 备份与升级
 
 - 部署前决定是否启用租户隔离。在有数据后切换开关不是迁移方案；有多个租户数据时不得直接关闭。
-- 使用专用数据库账号与 Redis 实例；连接远程 MySQL 时要求 TLS 并校验证书，与其他应用隔离 Redis、凭据和网络访问。备份数据库、上传目录和签名/渠道加密密钥，备份与密钥单独加密保管，不存入项目目录。
+- 备份数据库、上传目录和签名/渠道加密密钥，备份与密钥单独加密保管，不存入项目目录。开启 Nacos 时还要备份应用配置及命名空间映射。
 
 ### 已有 Core 数据库
 

@@ -33,7 +33,7 @@
 
 安装 Git 和支持 Linux 容器的 Docker（Engine 28+、Compose 2.24+，Windows/macOS 可使用 Docker Desktop）。首次构建需要联网下载基础镜像及 Maven、npm 依赖。不需要在宿主机安装 JDK、Maven、Node.js、MySQL 或 Redis。
 
-从同一父目录克隆配套版本的两个仓库，在后端仓库根目录执行：
+从同一父目录克隆两个仓库，在后端仓库根目录执行。安装已发布版本时，先在两个仓库检出同一发行标签；具体提交以 [Release 记录](docs/release-checklist.md#版本记录)为准。
 
 ```sh
 git clone https://github.com/Mint-Blue-Lemon/miosen.git
@@ -43,7 +43,7 @@ docker compose -f deploy/docker/standalone.yml up -d --build --wait --wait-timeo
 docker compose -f deploy/docker/standalone.yml exec -T backend cat /run/miosen/credentials/CORE_ADMIN_PASSWORD
 ```
 
-首次启动自动建库、运行 Liquibase、配置菜单与接口权限并创建 `admin`。在 <http://127.0.0.1:5186/login> 使用上一步终端显示的随机初始密码登录。不需要 `.env`，没有固定默认密码。端口冲突、改密、保留数据及排错步骤见 [Docker 单体快速开始](docs/docker-quickstart.md)。合并前试跑本功能，请先检出两边包含 Dockerfile 的配套 PR 提交。
+首次启动自动建库、运行 Liquibase、配置菜单与接口权限并创建 `admin`。在 <http://127.0.0.1:5186/login> 使用上一步终端显示的随机初始密码登录。不需要 `.env`，没有固定默认密码。首次登录后请改密并按[说明清除引导密码文件](docs/docker-quickstart.md#首次安装)。端口冲突、保留数据和排错见 [Docker 单体快速开始](docs/docker-quickstart.md)。
 
 ### 源码开发
 
@@ -269,14 +269,15 @@ flowchart LR
 | 后端构建及测试 | 在 `miosen` 运行 `mvn verify`。仅验证单体依赖与产物，可用 `mvn -pl standalone -am verify` |
 | 前端单测及构建 | 在 `miosen-vue` 运行 `npm ci`、`npm run test:unit`、`npm run build`；构建包含类型检查，产物是 `dist/` |
 | 真浏览器验收 | 用独立库运行后端和站点，在前端安装 Chromium 后执行 `npm run test:e2e`；[启动指南](docs/local-start.md#3-前端与验收)列明注册、租户和口令变量。用例写入账号、企业及文件，不对生产库运行 |
-| 后端 PR 检查 | [`Verify backend`](.github/workflows/verify.yml) 构建模块，用独立空库验证单体／微服务和租户开启／关闭的四种组合，覆盖登录、权限与消息接口 |
-| 双仓发行 | [`Verify paired release`](.github/workflows/smoke.yml) 指定配套前端提交，检查单体和微服务 × 租户开关四种组合。私有仓阶段需要只读前端源码的 `CORE_FRONTEND_READ_TOKEN` |
+| 后端 PR 检查 | [`Verify backend`](.github/workflows/verify.yml) 验证静态／Nacos、单体／微服务、租户启用／关闭共八组，再单独验证容器后端快速启动 |
+| 双仓发行 | [`Verify paired release`](.github/workflows/smoke.yml) 固定配套提交，运行原生四组和容器两组浏览器验收。私有仓先配置[只读跨仓访问](docs/release-checklist.md#固定提交的联合验收)，公开后无需专用凭据 |
 
 生产环境由 Nginx 托管前端 `dist/`，通过 HTTPS 同源反代 API；不要发布 Vite 开发服务器或暴露下游、数据库和 Redis 端口。升级前备份数据库、上传文件和密钥，先在隔离环境验证迁移及登录。
 
 | 指南 | 说明 |
 | --- | --- |
-| [本地启动](docs/local-start.md) · [部署与升级](docs/deploy.md) | 完整配置、静态服务地址、Nginx、备份和迁移 |
+| [本地启动](docs/local-start.md) · [部署与升级](docs/deploy.md) | 原生调试、Nginx HTTPS、备份和迁移 |
+| [配置索引](docs/configuration.md) · [Nacos 与基础配置](docs/nacos.md) | 配置来源、变量、模板、导入及故障排查 |
 | [二次开发](docs/extending-core.md) · [拆分边界](docs/release-boundary.md) | 接口、菜单、数据归属及可分发的初始化数据 |
 | [发布检查](docs/release-checklist.md) · [变更记录](CHANGELOG.md) | 记录前后端版本配对和发布门槛 |
 | [贡献指南](CONTRIBUTING.md) · [仓库维护](docs/repository-maintenance.md) | 分支、PR、必需检查和主分支保护 |
