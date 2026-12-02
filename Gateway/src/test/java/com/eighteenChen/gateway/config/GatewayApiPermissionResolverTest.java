@@ -2,13 +2,19 @@ package com.eighteenChen.gateway.config;
 
 import com.eighteenChen.framework.security.api.ApiAccessPolicyCache;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.boot.context.properties.source.ConfigurationPropertySources;
+import org.springframework.boot.env.YamlPropertySourceLoader;
+import org.springframework.cloud.gateway.config.GatewayProperties;
 import org.springframework.cloud.gateway.route.Route;
 import org.springframework.cloud.gateway.support.ServerWebExchangeUtils;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.data.redis.core.ReactiveHashOperations;
 import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
 
+import java.io.IOException;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -19,6 +25,19 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class GatewayApiPermissionResolverTest {
+
+    @Test
+    void shippedOssRoutePreservesLiteralMetadataKeys() throws IOException {
+        var sources = new YamlPropertySourceLoader().load("gateway", new ClassPathResource("application.yml"));
+        var properties = new Binder(ConfigurationPropertySources.from(sources))
+                .bind("spring.cloud.gateway.server.webflux", GatewayProperties.class).get();
+        var route = properties.getRoutes().stream().filter(r -> "system-oss".equals(r.getId()))
+                .findFirst().orElseThrow();
+
+        assertEquals("auth", route.getMetadata().get(GatewayApiPermissionResolver.SERVICE_NAME_METADATA));
+        assertEquals("/common/oss/policy", GatewayApiPermissionResolver.resolveDownstreamPath(
+                "/management/oss/policy", route.getMetadata()));
+    }
 
     @Test
     void routeMetadataMapsExternalPathToDownstreamPath() {

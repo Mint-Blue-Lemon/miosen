@@ -23,9 +23,9 @@ spring:
               predicates:
                 - Path=/management/oss/**
               metadata:
-                miosen.gateway.service-name: auth
-                miosen.gateway.external-path-prefix: /management/oss
-                miosen.gateway.downstream-path-prefix: /common/oss
+                "[miosen.gateway.service-name]": auth
+                "[miosen.gateway.external-path-prefix]": /management/oss
+                "[miosen.gateway.downstream-path-prefix]": /common/oss
               filters:
                 - RewritePath=/management/?(?<segment>.*),/common/$\{segment}
             - id: system

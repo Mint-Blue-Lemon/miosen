@@ -81,8 +81,12 @@ esac
 
 curl -fsS --max-time 10 "$api/management/user/login" |
   jq -e --argjson tenant "$CORE_TENANCY_ENABLED" '.code == 200 and .data.tenantEnabled == $tenant' >/dev/null
-for path in /management/user/page /management/oss/policy; do
-  [[ $(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' "$api$path") == 401 ]]
+for path in /management/user/page /common/oss/policy /management/oss/policy; do
+  status=$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' "$api$path")
+  if [[ $status != 401 ]]; then
+    printf 'Anonymous API %s returned HTTP %s (expected 401).\n' "$path" "$status" >&2
+    exit 1
+  fi
 done
 jq -nc --arg password "$CORE_ADMIN_PASSWORD" --argjson tenant "$CORE_TENANCY_ENABLED" \
   '{username:"admin", password:$password, codeType:0} + (if $tenant then {tenantCode:"PLATFORM"} else {} end)' |
@@ -93,6 +97,13 @@ for path in /management/user/getUserMenus /management/user/page /messaging/notif
   if ! curl -fsS --max-time 10 -A "$user_agent" -H "Authorization: Bearer $token" "$api$path" |
       jq -e '.code == 200' >/dev/null; then
     printf 'Authenticated API failed: %s\n' "$path" >&2
+    exit 1
+  fi
+done
+for path in /common/oss/policy /management/oss/policy; do
+  if ! curl -fsS --max-time 10 -A "$user_agent" -H "Authorization: Bearer $token" "$api$path" |
+      jq -e '.code == 400' >/dev/null; then
+    printf 'Authenticated OSS policy did not reach the default local storage handler: %s\n' "$path" >&2
     exit 1
   fi
 done
