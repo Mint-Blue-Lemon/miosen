@@ -279,7 +279,7 @@ flowchart LR
 | [本地启动](docs/local-start.md) · [部署与升级](docs/deploy.md) | 原生调试、Nginx HTTPS、备份和迁移 |
 | [配置索引](docs/configuration.md) · [Nacos 与基础配置](docs/nacos.md) | 配置来源、变量、模板、导入及故障排查 |
 | [二次开发](docs/extending-core.md) · [拆分边界](docs/release-boundary.md) | 接口、菜单、数据归属及可分发的初始化数据 |
-| [发布检查](docs/release-checklist.md) · [变更记录](CHANGELOG.md) | 记录前后端版本配对和发布门槛 |
+| [版本策略](docs/versioning.md) · [发布检查](docs/release-checklist.md) · [变更记录](CHANGELOG.md) | 如何选主／次／修订版本、以 Squash 后的前后端提交配对验收、发布和回补 |
 | [贡献指南](CONTRIBUTING.md) · [仓库维护](docs/repository-maintenance.md) | 分支、PR、必需检查和主分支保护 |
 | [安全问题报告](SECURITY.md) | 私密报告安全问题，不在 Issue 或群聊公开凭据与用户信息 |
 

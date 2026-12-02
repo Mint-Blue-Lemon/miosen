@@ -1,0 +1,9 @@
+#!/bin/sh
+# Check the destination ref, including renamed sources and branch deletions.
+while read -r local_ref local_oid remote_ref remote_oid; do
+    if [ "$remote_ref" = refs/heads/main ]; then
+        printf '%s\n' 'Push to main blocked. Push a topic branch and open a pull request.' >&2
+        exit 1
+    fi
+done
+exit 0
