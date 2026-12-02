@@ -45,6 +45,7 @@ export CORE_REGISTRATION_ENABLED=true CORE_TENANT_SELF_SERVICE_ENABLED=true
 export CORE_UPLOAD_DIR="$work/uploads" CORE_UPLOAD_CHUNK_DIR="$work/chunks"
 export CORE_E2E_URL=http://127.0.0.1:5186 CORE_E2E_EXPECT_TENANCY="$CORE_TENANCY_ENABLED"
 api=http://127.0.0.1:18091
+user_agent='Mozilla/5.0 (X11; Linux x86_64) Chrome/140.0.0.0'
 
 wait_ready() {
   local url=$1 pattern=$2 pid=${3:-}
@@ -85,12 +86,15 @@ for path in /management/user/page /management/oss/policy; do
 done
 jq -nc --arg password "$CORE_ADMIN_PASSWORD" --argjson tenant "$CORE_TENANCY_ENABLED" \
   '{username:"admin", password:$password, codeType:0} + (if $tenant then {tenantCode:"PLATFORM"} else {} end)' |
-  curl -fsS --max-time 10 -H 'Content-Type: application/json' \
-    -A 'Mozilla/5.0 (X11; Linux x86_64) Chrome/140.0.0.0' \
+  curl -fsS --max-time 10 -H 'Content-Type: application/json' -A "$user_agent" \
     --data-binary @- "$api/management/user/login" >"$work/login.json"
 token=$(jq -er 'select(.code == 200) | .data.token | strings | select(length > 0)' "$work/login.json")
 for path in /management/user/getUserMenus /management/user/page /messaging/notification/list; do
-  curl -fsS --max-time 10 -H "Authorization: Bearer $token" "$api$path" | jq -e '.code == 200' >/dev/null
+  if ! curl -fsS --max-time 10 -A "$user_agent" -H "Authorization: Bearer $token" "$api$path" |
+      jq -e '.code == 200' >/dev/null; then
+    printf 'Authenticated API failed: %s\n' "$path" >&2
+    exit 1
+  fi
 done
 printf '%s\n' 'Backend readiness, login and permissions passed.'
 
