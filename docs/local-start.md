@@ -19,26 +19,54 @@ GRANT ALL ON miosen_core.* TO 'miosen_core'@'localhost';
 | `CORE_DB_URL`、`CORE_DB_USER`、`CORE_DB_PASSWORD` | 独立 MySQL 连接；密码必须设置，禁止同用原产品账号 |
 | `CORE_REDIS_HOST`、`CORE_REDIS_PORT`、`CORE_REDIS_PASSWORD`、`CORE_REDIS_DATABASE` | 同一套 Core 服务共用，其他环境和原产品不得共用这个 Redis 逻辑库 |
 | `CORE_JWT_SECRET` | 所有后端服务使用同一个随机密钥；至少 32 字节，Base64 编码；不要与原产品共用 |
-| `CORE_ADMIN_PASSWORD` | 仅 system 首次启动需要，12 至 72 个 UTF-8 字节且无首尾空格 |
+| `CORE_ADMIN_PASSWORD` | 单体或 system 首次启动需要，12 至 72 个 UTF-8 字节且无首尾空格 |
 | `CORE_TENANCY_ENABLED` | 默认 `false`；空库启用时为 `true`，所有服务保持一致 |
 | `CORE_REGISTRATION_ENABLED` | 默认为 `false`；设为 `true` 可开放本地注册 |
 | `CORE_TENANT_SELF_SERVICE_ENABLED` | 租户模式默认不开放自助建企业；如需开放，与注册开关同时设为 `true` |
-| `CORE_UPLOAD_DIR`、`CORE_UPLOAD_CHUNK_DIR` | 文件和上传分片，默认 `./data/uploads` 与 `./data/chunks`；auth 持久化目录需单独规划 |
+| `CORE_UPLOAD_DIR`、`CORE_UPLOAD_CHUNK_DIR` | 文件和上传分片，默认 `./data/uploads` 与 `./data/chunks`；部署时给单体或 auth 配置可写的持久化目录 |
+| `CORE_BIND_ADDRESS`、`CORE_STANDALONE_PORT` | 单体默认监听 `127.0.0.1:18091`；同机反代时保留回环地址 |
 
-在启动进程的环境中提供变量，不需要 `.env`。例如 PowerShell 可生成部署密钥：
+在启动进程的环境中提供变量，不需要 `.env`。例如在 Bash 中：
+
+```bash
+export CORE_DB_USER=miosen_core
+read -rsp 'MySQL password: ' CORE_DB_PASSWORD; echo; export CORE_DB_PASSWORD
+read -rsp 'Initial admin password: ' CORE_ADMIN_PASSWORD; echo; export CORE_ADMIN_PASSWORD
+export CORE_REDIS_DATABASE=1 # Use an unused logical database.
+export CORE_JWT_SECRET="$(openssl rand -base64 32)"
+```
+
+或在 PowerShell 中：
 
 ```powershell
+$env:CORE_DB_USER = 'miosen_core'
+$env:CORE_DB_PASSWORD = Read-Host 'MySQL password' -MaskInput
+$env:CORE_ADMIN_PASSWORD = Read-Host 'Initial admin password' -MaskInput
+$env:CORE_REDIS_DATABASE = '1' # Use an unused logical database.
 $bytes = New-Object byte[] 32
 $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
 try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
 $env:CORE_JWT_SECRET = [Convert]::ToBase64String($bytes)
 ```
 
-从同一个已配置环境打开服务终端，或通过本机服务管理器注入相同环境。不要分别生成四套 JWT 密钥；跑通后保留该密钥，变更会让已有令牌失效。
+使用 PowerShell 7.2+ 执行上述 `Read-Host -MaskInput`。Redis 有密码则提供 `CORE_REDIS_PASSWORD`。示例的随机 JWT 密钥仅在首次配置时生成；同一套部署的进程共用它，重启时保留，变更会让已有令牌失效。生产环境由服务管理器注入变量，不把凭据写入源码或前端包。
 
 ## 2. 后端
 
+在两种启动方式中选一种。两者都由 Liquibase 初始化框架表和授权种子，首次安装以 `CORE_ADMIN_PASSWORD` 建立 `admin`。不要用已存在其他应用表的库；成功初始化后可移除首次安装密码。
+
 如果 Windows 上使用的 JDK 在 **测试或启动** 时报告 `Unable to establish loopback connection`，且堆栈包含 `UnixDomainSockets.connect0`，可在当前 PowerShell 临时设置 `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=C:/core-loopback-unused`（选一个不存在的短路径），让 JDK 回退到 TCP 回环。不需要改系统级配置。
+
+### 单体（推荐）
+
+```sh
+mvn -pl standalone -am verify
+java -jar standalone/target/standalone-1.0-SNAPSHOT.jar
+```
+
+只需运行上述一个 JAR。`auth`、`system` 和 `Messaging` 由同一个 Spring Boot 应用加载，原服务间调用改用进程内 Bean。等待 `http://127.0.0.1:18091/actuator/health/readiness` 返回 `UP`，再用 `http://127.0.0.1:18091/management/user/login` 验证登录配置。`/common`、`/management`、`/messaging` 仍用于区分业务路由。
+
+### 微服务
 
 ```sh
 mvn verify
@@ -48,12 +76,12 @@ mvn verify
 
 | 服务 | 命令 | 本地就绪检查 |
 | --- | --- | --- |
-| system | `java -jar system/target/system-1.0-SNAPSHOT.jar` | `http://127.0.0.1:18093/management/actuator/health/readiness` |
-| auth | `java -jar auth/target/auth-1.0-SNAPSHOT.jar` | `http://127.0.0.1:18092/common/actuator/health/readiness` |
-| Messaging | `java -jar Messaging/target/Messaging-1.0-SNAPSHOT.jar` | `http://127.0.0.1:18094/messaging/actuator/health/readiness` |
+| system | `java -jar system/target/system-1.0-SNAPSHOT-exec.jar` | `http://127.0.0.1:18093/management/actuator/health/readiness` |
+| auth | `java -jar auth/target/auth-1.0-SNAPSHOT-exec.jar` | `http://127.0.0.1:18092/common/actuator/health/readiness` |
+| Messaging | `java -jar Messaging/target/Messaging-1.0-SNAPSHOT-exec.jar` | `http://127.0.0.1:18094/messaging/actuator/health/readiness` |
 | Gateway | `java -jar Gateway/target/Gateway-1.0-SNAPSHOT.jar` | `http://127.0.0.1:18091/actuator/health/readiness` |
 
-默认服务发现使用静态地址。修改端口时同步修改对应 `CORE_*_URI`，并将前端 `VITE_API_PROXY_URL` 指向网关。不要把业务服务端口作为公网入口。
+微服务的 `*-exec.jar` 可执行，未加分类后缀的是单体模块使用的普通 JAR。默认服务发现使用静态地址。修改端口时同步修改对应 `CORE_*_URI`；不要把业务服务端口作为公网入口。两种模式的前端开发代理默认都指向 `127.0.0.1:18091`，更改入口地址时设置 `VITE_API_PROXY_URL`。
 
 ## 3. 前端与验收
 

@@ -6,12 +6,17 @@ if [[ ${GITHUB_ACTIONS:-} != true || ${RUNNER_ENVIRONMENT:-} != github-hosted ]]
   exit 1
 fi
 
-if (( $# != 2 )); then
-  printf 'Usage: %s BACKEND_ROOT FRONTEND_ROOT\n' "$0" >&2
+if (( $# < 1 || $# > 2 )); then
+  printf 'Usage: %s BACKEND_ROOT [FRONTEND_ROOT]\n' "$0" >&2
   exit 2
 fi
 backend_root=$(cd -- "$1" && pwd -P)
-frontend_root=$(cd -- "$2" && pwd -P)
+frontend_root=''
+if (( $# == 2 )); then frontend_root=$(cd -- "$2" && pwd -P); fi
+if [[ ! ${CORE_TENANCY_ENABLED:-} =~ ^(true|false)$ ]]; then
+  printf '%s\n' 'Set CORE_TENANCY_ENABLED to true or false.' >&2
+  exit 2
+fi
 
 work=$(mktemp -d)
 pids=()
@@ -39,6 +44,7 @@ export CORE_JWT_SECRET CORE_ADMIN_PASSWORD
 export CORE_REGISTRATION_ENABLED=true CORE_TENANT_SELF_SERVICE_ENABLED=true
 export CORE_UPLOAD_DIR="$work/uploads" CORE_UPLOAD_CHUNK_DIR="$work/chunks"
 export CORE_E2E_URL=http://127.0.0.1:5186 CORE_E2E_EXPECT_TENANCY="$CORE_TENANCY_ENABLED"
+api=http://127.0.0.1:18091
 
 wait_ready() {
   local url=$1 pattern=$2 pid=${3:-}
@@ -52,16 +58,43 @@ wait_ready() {
 }
 
 start() {
-  local module=$1 port=$2 context=$3
-  java -jar "$backend_root/$module/target/$module-1.0-SNAPSHOT.jar" >"$work/$module.log" 2>&1 &
+  local module=$1 port=$2 context=$3 classifier=${4:-}
+  java -jar "$backend_root/$module/target/$module-1.0-SNAPSHOT$classifier.jar" >"$work/$module.log" 2>&1 &
   pids+=("$!")
   wait_ready "http://127.0.0.1:$port$context/actuator/health/readiness" '"status":"UP"' "$!"
 }
 
-start system 18093 /management
-start auth 18092 /common
-start Messaging 18094 /messaging
-start Gateway 18091 ''
+case ${CORE_BACKEND_MODE:-standalone} in
+  standalone)
+    start standalone 18091 ''
+    [[ -z $(ss -H -ltn '( sport = :18092 or sport = :18093 or sport = :18094 )') ]]
+    ;;
+  gateway)
+    start system 18093 /management -exec
+    start auth 18092 /common -exec
+    start Messaging 18094 /messaging -exec
+    start Gateway 18091 ''
+    ;;
+  *) printf '%s\n' 'Unknown CORE_BACKEND_MODE.' >&2; exit 2 ;;
+esac
+
+curl -fsS --max-time 10 "$api/management/user/login" |
+  jq -e --argjson tenant "$CORE_TENANCY_ENABLED" '.code == 200 and .data.tenantEnabled == $tenant' >/dev/null
+for path in /management/user/page /management/oss/policy; do
+  [[ $(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' "$api$path") == 401 ]]
+done
+jq -nc --arg password "$CORE_ADMIN_PASSWORD" --argjson tenant "$CORE_TENANCY_ENABLED" \
+  '{username:"admin", password:$password, codeType:0} + (if $tenant then {tenantCode:"PLATFORM"} else {} end)' |
+  curl -fsS --max-time 10 -H 'Content-Type: application/json' \
+    -A 'Mozilla/5.0 (X11; Linux x86_64) Chrome/140.0.0.0' \
+    --data-binary @- "$api/management/user/login" >"$work/login.json"
+token=$(jq -er 'select(.code == 200) | .data.token | strings | select(length > 0)' "$work/login.json")
+for path in /management/user/getUserMenus /management/user/page /messaging/notification/list; do
+  curl -fsS --max-time 10 -H "Authorization: Bearer $token" "$api$path" | jq -e '.code == 200' >/dev/null
+done
+printf '%s\n' 'Backend readiness, login and permissions passed.'
+
+if [[ -z $frontend_root ]]; then exit 0; fi
 
 proxy=$(docker run --detach --network host \
   --mount "type=bind,source=$frontend_root/deploy/nginx/core.conf,target=/etc/nginx/conf.d/default.conf,readonly" \

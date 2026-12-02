@@ -124,6 +124,7 @@
                         </exclude>
                     </excludes>
                     <mainClass>com.eighteenChen.AuthApplication</mainClass>
+                    <classifier>exec</classifier>
                 </configuration>
             </plugin>
             <plugin>

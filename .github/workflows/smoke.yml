@@ -17,12 +17,13 @@ permissions:
 
 jobs:
   smoke:
-    name: Empty database (tenant isolation ${{ matrix.tenancy }})
+    name: Empty database (${{ matrix.topology }}, tenant ${{ matrix.tenancy }})
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
+        topology: [standalone, gateway]
         tenancy: ['false', 'true']
     services:
       mysql:
@@ -91,5 +92,6 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Exercise the production bundle with isolated services
         env:
+          CORE_BACKEND_MODE: ${{ matrix.topology }}
           CORE_TENANCY_ENABLED: ${{ matrix.tenancy }}
         run: bash backend/.github/scripts/smoke-core.sh backend frontend

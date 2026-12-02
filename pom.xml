@@ -42,6 +42,7 @@
         <module>Messaging</module>
         <module>Gateway</module>
         <module>db-migration</module>
+        <module>standalone</module>
     </modules>
 
     <dependencyManagement>

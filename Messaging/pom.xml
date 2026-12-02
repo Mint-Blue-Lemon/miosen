@@ -110,6 +110,7 @@
                         </exclude>
                     </excludes>
                     <mainClass>com.eighteenChen.MessagingApplication</mainClass>
+                    <classifier>exec</classifier>
                 </configuration>
             </plugin>
             <plugin>

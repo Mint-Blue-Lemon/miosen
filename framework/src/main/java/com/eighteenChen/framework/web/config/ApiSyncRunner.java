@@ -3,6 +3,7 @@ package com.eighteenChen.framework.web.config;
 import com.eighteenChen.framework.web.service.ApiSyncService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -18,6 +19,9 @@ public class ApiSyncRunner implements ApplicationRunner {
 
     private final ApiSyncService apiSyncService;
 
+    @Value("${miosen.deploy.integrated:false}")
+    private boolean integrated;
+
     @Override
     public void run(ApplicationArguments args) {
         try {
@@ -27,6 +31,9 @@ public class ApiSyncRunner implements ApplicationRunner {
             log.info("接口访问策略缓存刷新完成");
         } catch (Exception e) {
             log.error("API接口同步失败", e);
+            if (integrated) {
+                throw e;
+            }
         }
     }
 }
