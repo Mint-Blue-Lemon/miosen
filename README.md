@@ -27,9 +27,29 @@
 
 ## 快速启动
 
-首次体验选**单体模式**：启动一个 Java 进程即可提供认证、系统管理和消息接口。它仍需要 MySQL、Redis，不需要 Gateway、Nacos、Kubernetes 或外部消息渠道。前端另行启动，后端 JAR 不包含前端静态文件。
+首次体验选**单体模式**：一个后端进程提供认证、系统管理和消息接口。不需要 Gateway、Nacos、Kubernetes 或外部渠道账号。
 
-### 1. 准备环境
+### Docker 快速体验（推荐）
+
+安装 Git 和支持 Linux 容器的 Docker（Engine 28+、Compose 2.24+，Windows/macOS 可使用 Docker Desktop）。首次构建需要联网下载基础镜像及 Maven、npm 依赖。不需要在宿主机安装 JDK、Maven、Node.js、MySQL 或 Redis。
+
+从同一父目录克隆配套版本的两个仓库，在后端仓库根目录执行：
+
+```sh
+git clone https://github.com/Mint-Blue-Lemon/miosen.git
+git clone https://github.com/Mint-Blue-Lemon/miosen-vue.git
+cd miosen
+docker compose -f deploy/docker/standalone.yml up -d --build --wait --wait-timeout 300
+docker compose -f deploy/docker/standalone.yml exec -T backend cat /run/miosen/credentials/CORE_ADMIN_PASSWORD
+```
+
+首次启动自动建库、运行 Liquibase、配置菜单与接口权限并创建 `admin`。在 <http://127.0.0.1:5186/login> 使用上一步终端显示的随机初始密码登录。不需要 `.env`，没有固定默认密码。端口冲突、改密、保留数据及排错步骤见 [Docker 单体快速开始](docs/docker-quickstart.md)。合并前试跑本功能，请先检出两边包含 Dockerfile 的配套 PR 提交。
+
+### 源码开发
+
+已有 MySQL 和 Redis、需要断点调试或前端热更新时，使用下面的原生启动方式。后端 JAR 不包含前端静态文件。
+
+#### 1. 准备环境
 
 | 软件 | 本地运行要求 | 检查 |
 | --- | --- | --- |
@@ -47,7 +67,7 @@ git clone https://github.com/Mint-Blue-Lemon/miosen-vue.git
 cd miosen
 ```
 
-### 2. 建立空库
+#### 2. 建立空库
 
 示例使用本机 MySQL（`127.0.0.1:3306`）。以 MySQL 管理员身份执行以下 SQL，将密码占位符替换为新生成的数据库账户密码。不要在原产品数据库或任何已有应用数据的库中安装。
 
@@ -59,7 +79,7 @@ GRANT ALL ON miosen_core.* TO 'miosen_core'@'localhost';
 
 启动本地 Redis。示例选用逻辑库 `1`，已占用时换一个空闲逻辑库。只需建空库，**不需要手动执行迁移 SQL**。应用在首次启动中自动建表，并初始化默认组织、角色、菜单、接口权限、字典和本地存储，不导入历史用户。
 
-### 3. 注入启动配置
+#### 3. 注入启动配置
 
 在稍后运行 Java 的同一个终端设置环境变量。`CORE_DB_PASSWORD` 填上一步的数据库账户密码；`CORE_ADMIN_PASSWORD` 是单独设置的首次登录密码（12 至 72 个 UTF-8 字节，无首尾空格）。Redis 启用了认证时，还要设置 `CORE_REDIS_PASSWORD`。不需要创建 `.env`。
 
@@ -86,7 +106,7 @@ export CORE_JWT_SECRET="$(openssl rand -base64 32)"
 
 仅在初次配置时生成 `CORE_JWT_SECRET`，后续重启沿用同一份密钥。在受控配置中保存它，不写进 Git 或前端文件。同一部署的后端进程必须使用相同的密钥与 Redis 逻辑库。
 
-### 4. 构建并运行后端
+#### 4. 构建并运行后端
 
 在 `miosen` 根目录运行：
 
@@ -105,7 +125,7 @@ curl -i http://127.0.0.1:18091/management/user/page
 
 依次应看到 `status: UP`、登录配置 `code: 200`（默认 `data.tenantEnabled: false`），以及匿名查询用户列表被拒绝（HTTP `401`）。如果只看到 `Started` 日志、但接口仍失败，先看[常见问题](#常见问题)。
 
-### 5. 启动前端并登录
+#### 5. 启动前端并登录
 
 在 `miosen` 的同级 `miosen-vue` 目录另开一个终端：
 

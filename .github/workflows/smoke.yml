@@ -84,3 +84,50 @@ jobs:
           CORE_BACKEND_MODE: ${{ matrix.topology }}
           CORE_TENANCY_ENABLED: ${{ matrix.tenancy }}
         run: bash backend/.github/scripts/smoke-core.sh backend frontend
+
+  container:
+    name: Complete container quickstart (tenant ${{ matrix.tenancy }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        tenancy: ['false', 'true']
+    steps:
+      - name: Validate checkout inputs
+        env:
+          FRONTEND_REPOSITORY: ${{ inputs.frontend_repository }}
+          FRONTEND_SHA: ${{ inputs.frontend_sha }}
+        run: |
+          [[ $FRONTEND_REPOSITORY =~ ^[a-zA-Z0-9-]+/[a-zA-Z0-9_.-]+$ && $FRONTEND_SHA =~ ^[a-fA-F0-9]{40}$ ]]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: miosen
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.frontend_repository }}
+          ref: ${{ inputs.frontend_sha }}
+          path: miosen-vue
+          token: ${{ secrets.CORE_FRONTEND_READ_TOKEN || github.token }}
+          persist-credentials: false
+      - name: Verify the exact release pair
+        env:
+          FRONTEND_SHA: ${{ inputs.frontend_sha }}
+        run: |
+          [[ $(git -C miosen rev-parse HEAD) == "$GITHUB_SHA" ]]
+          [[ $(git -C miosen-vue rev-parse HEAD) == "${FRONTEND_SHA,,}" ]]
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: miosen-vue/package-lock.json
+      - name: Install browser test tooling
+        working-directory: miosen-vue
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Build and exercise the documented installation
+        env:
+          CORE_TENANCY_ENABLED: ${{ matrix.tenancy }}
+        run: bash miosen/.github/scripts/smoke-container.sh miosen-vue

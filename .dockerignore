@@ -1,0 +1,14 @@
+**
+!pom.xml
+!*/pom.xml
+!*/src/main/**
+!deploy/docker/core-container.yml
+**/.env
+**/.env.*
+**/*.local
+**/secrets/
+**/*.pem
+**/*.key
+**/*.p12
+**/*.jks
+**/*.dump

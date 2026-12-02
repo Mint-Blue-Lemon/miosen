@@ -11,6 +11,7 @@
 | 变更入口 | 要求 PR；禁止普通直推、强推和删除；规则适用于管理员，不配置常驻绕过名单 |
 | 评审 | 要求解决评审对话；有独立维护者后要求至少一人批准，并在新增提交后重新审核 |
 | 后端必需检查 | `Backend build and smoke (standalone, tenant false)`、`Backend build and smoke (standalone, tenant true)`、`Backend build and smoke (gateway, tenant false)`、`Backend build and smoke (gateway, tenant true)` |
+| 容器必需检查 | 后端 `Container quickstart backend`，前端 `Frontend container` |
 | 前端必需检查 | `Frontend build` |
 
 Nacos 接入增加四个检查：`Nacos build and smoke (standalone, tenant false)`、`Nacos build and smoke (standalone, tenant true)`、`Nacos build and smoke (gateway, tenant false)`、`Nacos build and smoke (gateway, tenant true)`。首次运行通过后也加入后端必需检查；默认静态拓扑的四个检查名保留。

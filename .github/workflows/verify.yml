@@ -40,3 +40,12 @@ jobs:
           CORE_TENANCY_ENABLED: ${{ matrix.tenancy }}
           CORE_SERVICE_DISCOVERY: ${{ matrix.discovery }}
         run: bash .github/scripts/smoke-core.sh .
+  container:
+    name: Container quickstart backend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash .github/scripts/smoke-container.sh
