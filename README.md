@@ -242,7 +242,7 @@ flowchart LR
 | 后端构建及测试 | 在 `miosen` 运行 `mvn verify`。仅验证单体依赖与产物，可用 `mvn -pl standalone -am verify` |
 | 前端单测及构建 | 在 `miosen-vue` 运行 `npm ci`、`npm run test:unit`、`npm run build`；构建包含类型检查，产物是 `dist/` |
 | 真浏览器验收 | 用独立库运行后端和站点，在前端安装 Chromium 后执行 `npm run test:e2e`；[启动指南](docs/local-start.md#3-前端与验收)列明注册、租户和口令变量。用例写入账号、企业及文件，不对生产库运行 |
-| 后端 PR 检查 | [`Verify backend`](.github/workflows/verify.yml) 构建模块，在租户开、关两种配置下用空库验证单体登录及权限 |
+| 后端 PR 检查 | [`Verify backend`](.github/workflows/verify.yml) 构建模块，用独立空库验证单体／微服务和租户开启／关闭的四种组合，覆盖登录、权限与消息接口 |
 | 双仓发行 | [`Verify paired release`](.github/workflows/smoke.yml) 指定配套前端提交，检查单体和微服务 × 租户开关四种组合。私有仓阶段需要只读前端源码的 `CORE_FRONTEND_READ_TOKEN` |
 
 生产环境由 Nginx 托管前端 `dist/`，通过 HTTPS 同源反代 API；不要发布 Vite 开发服务器或暴露下游、数据库和 Redis 端口。升级前备份数据库、上传文件和密钥，先在隔离环境验证迁移及登录。

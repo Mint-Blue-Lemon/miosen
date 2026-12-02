@@ -12,12 +12,13 @@ permissions:
 
 jobs:
   verify:
-    name: Backend build and standalone smoke (tenant ${{ matrix.tenancy }})
+    name: Backend build and smoke (${{ matrix.topology }}, tenant ${{ matrix.tenancy }})
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
+        topology: [standalone, gateway]
         tenancy: ['false', 'true']
     services:
       mysql:
@@ -54,8 +55,8 @@ jobs:
           cache: maven
           cache-dependency-path: '**/pom.xml'
       - run: mvn -B -ntp verify
-      - name: Start one JAR and verify API access
+      - name: Start the selected topology and verify API access
         env:
-          CORE_BACKEND_MODE: standalone
+          CORE_BACKEND_MODE: ${{ matrix.topology }}
           CORE_TENANCY_ENABLED: ${{ matrix.tenancy }}
         run: bash .github/scripts/smoke-core.sh .

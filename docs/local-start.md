@@ -81,7 +81,16 @@ mvn verify
 | Messaging | `java -jar Messaging/target/Messaging-1.0-SNAPSHOT-exec.jar` | `http://127.0.0.1:18094/messaging/actuator/health/readiness` |
 | Gateway | `java -jar Gateway/target/Gateway-1.0-SNAPSHOT.jar` | `http://127.0.0.1:18091/actuator/health/readiness` |
 
-微服务的 `*-exec.jar` 可执行，未加分类后缀的是单体模块使用的普通 JAR。默认服务发现使用静态地址。修改端口时同步修改对应 `CORE_*_URI`；不要把业务服务端口作为公网入口。两种模式的前端开发代理默认都指向 `127.0.0.1:18091`，更改入口地址时设置 `VITE_API_PROXY_URL`。
+微服务的 `*-exec.jar` 可执行，未加分类后缀的是单体模块使用的普通 JAR。默认服务发现使用静态地址。修改端口时，调用方的对应 URI 也要指向新地址：
+
+| 服务 | 监听变量 | 发现地址变量 |
+| --- | --- | --- |
+| system | `CORE_SYSTEM_PORT` | `CORE_SYSTEM_URI` |
+| auth | `CORE_AUTH_PORT` | `CORE_AUTH_URI` |
+| Messaging | `CORE_MESSAGING_PORT` | `CORE_MESSAGING_URI` |
+| Gateway | `CORE_GATEWAY_PORT` | `CORE_GATEWAY_URI` |
+
+不要把业务服务端口作为公网入口。两种模式的前端开发代理默认都指向 `127.0.0.1:18091`，更改入口地址时设置 `VITE_API_PROXY_URL`。
 
 ## 3. 前端与验收
 
@@ -93,13 +102,13 @@ npm ci
 npm run dev
 ```
 
-登录地址为 `http://127.0.0.1:5186/login`。浏览器验收使用独立测试数据库，设置 `CORE_E2E_URL` 为此本机地址、`CORE_ADMIN_PASSWORD` 为该数据库管理员当前密码。设置 `CORE_REGISTRATION_ENABLED=true` 可验证注册和普通角色；在另一空库打开租户及自助建企业开关，可验证两个企业的用户和部门互相不可见。验收会写入测试账号、企业和文件，不要对生产库运行。
+登录地址为 `http://127.0.0.1:5186/login`。浏览器验收使用独立测试数据库、Redis 和上传目录，会写入测试账号、企业和文件，不要对生产库运行。启动测试后端前设置 `CORE_REGISTRATION_ENABLED=true`；多租户验收在另一空库中同时设置 `CORE_TENANCY_ENABLED=true` 和 `CORE_TENANT_SELF_SERVICE_ENABLED=true`。
+
+在前端测试终端设置 `CORE_E2E_URL=http://127.0.0.1:5186`、`CORE_ADMIN_PASSWORD` 为该测试库管理员的当前密码，以及 `CORE_E2E_EXPECT_TENANCY=true` 或 `false`。缺少配置、注册未开启或租户模式不匹配会使验收失败。按[前端验收指南](https://github.com/Mint-Blue-Lemon/miosen-vue/blob/main/docs/deploy-and-test.md#端到端检查)启动站点并执行：
 
 ```sh
 npx playwright install chromium
 npm run test:e2e
 ```
-
-将 `CORE_E2E_EXPECT_TENANCY` 设为 `true` 或 `false`，可强制验证运行环境中的租户和注册开关，避免因配置不正确而跳过注册及隔离用例。多租户用例还要求 `CORE_TENANT_SELF_SERVICE_ENABLED=true`。
 
 生产构建用 `npm run build`，部署和同源反代见[部署文档](deploy.md)。不要发布 Vite 开发服务器。第三方登录启用前要设置 `CORE_FRONTEND_URL` 和供应商回调；发送邮件、短信、OSS 直传需要安装者自行配置外部账号。

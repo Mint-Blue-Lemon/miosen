@@ -70,6 +70,19 @@ jobs:
           path: frontend
           token: ${{ secrets.CORE_FRONTEND_READ_TOKEN || github.token }}
           persist-credentials: false
+      - name: Record the exact release pair
+        env:
+          FRONTEND_REPOSITORY: ${{ inputs.frontend_repository }}
+          FRONTEND_SHA: ${{ inputs.frontend_sha }}
+        run: |
+          backend_sha=$(git -C backend rev-parse HEAD)
+          frontend_sha=$(git -C frontend rev-parse HEAD)
+          [[ $backend_sha == "$GITHUB_SHA" && $frontend_sha == "${FRONTEND_SHA,,}" ]]
+          {
+            printf '### Release pair\n\n'
+            printf -- '- Backend: `%s@%s`\n' "$GITHUB_REPOSITORY" "$backend_sha"
+            printf -- '- Frontend: `%s@%s`\n' "$FRONTEND_REPOSITORY" "$frontend_sha"
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin

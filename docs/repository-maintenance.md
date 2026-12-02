@@ -10,10 +10,10 @@
 | --- | --- |
 | 变更入口 | 要求 PR；禁止普通直推、强推和删除；规则适用于管理员，不配置常驻绕过名单 |
 | 评审 | 要求解决评审对话；有独立维护者后要求至少一人批准，并在新增提交后重新审核 |
-| 后端必需检查 | `Backend build and standalone smoke (tenant false)`、`Backend build and standalone smoke (tenant true)` |
+| 后端必需检查 | `Backend build and smoke (standalone, tenant false)`、`Backend build and smoke (standalone, tenant true)`、`Backend build and smoke (gateway, tenant false)`、`Backend build and smoke (gateway, tenant true)` |
 | 前端必需检查 | `Frontend build` |
 
-先让每个检查至少在 PR 上成功运行一次，然后在各自仓库选择对应检查，来源限定为 GitHub Actions。不要把手动触发的 `Verify paired release` 设为每个 PR 的必需检查；它是发布门槛。启用后验证来自功能分支的 PR 可以按规则合并，并用 GitHub 界面或 API 确认 `main` 受保护。
+先让每个检查至少在 PR 上成功运行一次，然后在各自仓库选择对应检查，来源限定为 GitHub Actions。如果已经使用过旧的 `Backend build and standalone smoke` 检查名，迁移规则时将其替换为上表检查，否则 PR 会一直等待不再产生的状态。不要把手动触发的 `Verify paired release` 设为每个 PR 的必需检查；它是发布门槛。启用后验证来自功能分支的 PR 可以按规则合并，并用 GitHub 界面或 API 确认 `main` 受保护。
 
 ## 私有预检限制
 
