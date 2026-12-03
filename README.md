@@ -1,13 +1,40 @@
 # Miosen
 
-**可单体启动、可分服务部署的后台管理基础框架。** 由**广州森见未来数字科技有限公司**发起并维护，面向企业内部管理系统和需要租户隔离的管理后台。业务开发可以从已有的认证、组织、菜单和接口授权开始。
+**Miosen 是给 Java 团队自建企业后台用的框架。** 业务流程由你设计；谁能看哪个页面、调用哪个接口、读到哪家企业的数据，不必每做一个模块就重新设计一遍。可以先把认证、系统管理和消息跑在一个 Java 进程里，需要分开部署时，继续使用同一套前端和权限配置。
 
-| 仓库 | 职责 |
+本仓是 Java 21 / Spring Boot 后端，配套 [Vue 3 管理端 `miosen-vue`](https://github.com/Mint-Blue-Lemon/miosen-vue) 独立维护。由**广州森见未来数字科技有限公司**发起，源码采用 [Apache-2.0](LICENSE)。
+
+[快速启动](#快速启动) · [选型对照](#选型对照) · [看一个真实的权限例子](#一个页面两种权限) · [内置功能](#内置功能) · [二次开发](#二次开发) · [参与共建](#招募开源共建伙伴)
+
+## 为什么选 Miosen
+
+- **先用一个后端，按需拆成服务。** 开发期用单体，不用先搭网关或 Nacos。以后把认证、系统管理、消息分开部署，浏览器仍访问 `/common`、`/management`、`/messaging`，已配置的角色和菜单不用重建。两种方式的进程、端口和调用路径见[部署架构](#部署架构)。
+- **能查清一项操作为什么被允许。** 接口按服务、HTTP 方法和路径登记，再与菜单或按钮绑定。问题可以从「用户有哪些角色」一路查到「这条 API 绑定了什么」，而不只是看前端有没有显示按钮。[下面的字典例子](#一个页面两种权限)就是随空库安装的配置。
+- **部门和租户解决不同的问题。** 一家公司可只用角色和部门范围；多家企业共用系统时，可在新环境开启租户隔离，明确哪些表属于企业。用户、部门等租户表与平台菜单、按收件人读取的站内信不是同一种数据。关闭租户隔离也不会关闭角色权限。[数据归属与配置](#运行配置)
+- **交付从空库验证，不靠演示库。** Liquibase 建表并写入基础菜单和接口关系，首次启动创建管理员，没有预置客户数据或通用密码。前后端按提交配对，在真实浏览器里验证登录、动态菜单、无权访问和文件上传下载；可查看[一次完整的六组验收](https://github.com/Mint-Blue-Lemon/miosen/actions/runs/46933155904)。
+
+## 选型对照
+
+登录、角色和菜单并不是 Miosen 独有的能力。选哪个项目，更取决于你希望**哪些事情自己做，哪些直接拿来用**：
+
+| 你最想解决的问题 | 建议先看 |
 | --- | --- |
-| **`miosen`**（本仓库） | Java 后端、单体应用、微服务网关和 Liquibase 初始化 |
-| [`miosen-vue`](https://github.com/Mint-Blue-Lemon/miosen-vue) | Vue 3 管理界面、前端构建、Nginx 示例及浏览器验收 |
+| 业务模型要自己写，但同一套后台既要能单机交付，也要能拆开部署；权限要能从页面追到接口 | **Miosen**。先跑单体，用一个真实业务模块验证角色、接口和数据范围，再决定是否拆服务。 |
+| 主要工作是从已有数据表快速生成 CRUD 页面、控制器和 SQL | [RuoYi-Vue（若依）](https://github.com/yangzongzhuan/RuoYi-Vue#readme) 把代码生成器作为内置工具。Miosen 提供[手工接入业务模块的示例](#二次开发)，不附带代码生成器。 |
+| 上线前就需要现成的审批工作流、商城或 ERP 模块 | [芋道 `ruoyi-vue-pro`](https://github.com/YunaiV/ruoyi-vue-pro#readme) 的标准版列有这些业务模块。Miosen 开源的是管理基础框架，不交付这些业务系统。 |
 
-[内置功能](#内置功能) · [快速启动](#快速启动) · [部署架构](#部署架构) · [运行配置](#运行配置) · [二次开发](#二次开发) · [常见问题](#常见问题) · [验证与发布](#验证与发布) · [参与共建](#招募开源共建伙伴)
+## 一个页面，两种权限
+
+假设运营同事要查字典，但不应该能改平台字典。在随框架安装的「字典管理」里，这是两条可分别核对的规则：
+
+| 操作 | 前端和后端如何对应 |
+| --- | --- |
+| 查看字典列表 | 「字典管理」页面绑定 `GET /management/dict/type/page`。普通角色取得该页面授权后可以分页查询。 |
+| 删除字典类型 | `DELETE /management/dict/type/{id}` 单独绑定「删除字典」按钮；服务端还校验平台管理员身份。只给页面权限不会同时给删除权限。 |
+
+可以对照[菜单与按钮种子](db-migration/src/main/resources/db/core/002-directory.sql)、[API 绑定](db-migration/src/main/resources/db/core/003-permissions.sql)和[字典控制器](system/src/main/java/com/eighteenChen/controller/DictTypeController.java)。下图是空库初始化后的**接口管理**实拍：在这里按服务、请求方法和路径定位一条 API，而不必猜某个按钮对应哪个接口。
+
+![接口管理实拍：列表同时展示服务名、HTTP 方法、接口路径和设置权限入口](docs/assets/preview-api-permissions.png)
 
 ## 内置功能
 
@@ -33,11 +60,30 @@
 
 安装 Git 和支持 Linux 容器的 Docker（Engine 28+、Compose 2.24+，Windows/macOS 可使用 Docker Desktop）。首次构建需要联网下载基础镜像及 Maven、npm 依赖。不需要在宿主机安装 JDK、Maven、Node.js、MySQL 或 Redis。
 
-从同一父目录克隆两个仓库，在后端仓库根目录执行。安装已发布版本时，先在两个仓库检出同一发行标签；具体提交以 [Release 记录](docs/release-checklist.md#版本记录)为准。
+从同一父目录克隆两个仓库。安装已发布版本时，先在两仓检出同一发行标签，配对信息以 [Release 记录](docs/release-checklist.md#版本记录)为准。
 
 ```sh
 git clone https://github.com/Mint-Blue-Lemon/miosen.git
 git clone https://github.com/Mint-Blue-Lemon/miosen-vue.git
+```
+
+<details>
+<summary>从 PR 预览这份指南，克隆后没有 standalone.yml？</summary>
+
+单体与完整 Compose 在两个仓库的 PR #6 中一起引入。默认分支还没有这些文件时，可在两仓的父目录检出下面这对已经过[联合验收](https://github.com/Mint-Blue-Lemon/miosen/actions/runs/46933155904)的候选提交。它们是可复现的体验版本，不是正式发行标签。
+
+```sh
+git -C miosen fetch origin refs/pull/6/head
+git -C miosen switch --detach 95d8c415672020f39905dd34bfb4777807ee1d97
+git -C miosen-vue fetch origin refs/pull/6/head
+git -C miosen-vue switch --detach 39ba361a6a8516b5d0c47b1293fcf7a506132805
+```
+
+</details>
+
+在后端仓库根目录启动：
+
+```sh
 cd miosen
 docker compose -f deploy/docker/standalone.yml up -d --build --wait --wait-timeout 300
 docker compose -f deploy/docker/standalone.yml exec -T backend cat /run/miosen/credentials/CORE_ADMIN_PASSWORD
@@ -137,15 +183,6 @@ npm run dev
 打开 <http://127.0.0.1:5186/login>，账号为 `admin`，密码为本次安装的 `CORE_ADMIN_PASSWORD`。默认不填写企业编码；如果用新库开启了租户隔离，平台管理员登录时填写 `PLATFORM`。开发代理默认使用 `127.0.0.1:18091`，仅当修改了后端入口时才需要设置 `VITE_API_PROXY_URL`。
 
 进入工作台后，在**系统管理 → 组织与权限 → 用户管理**确认可以查到 `admin`；再从**接口管理**检查初始化的路由策略。**我的通知**可以正常打开，空库的通知列表为空是正常状态。初始化成功后可以移除 `CORE_ADMIN_PASSWORD`，保留数据库及 JWT 密钥；重启不会重置管理员密码。
-
-<details>
-<summary>查看实测界面：接口管理</summary>
-
-![接口管理：按服务名、请求方法和路径查找接口并设置权限](docs/assets/preview-api-permissions.png)
-
-截图来自本地空库初始化后的管理端，只显示框架种子接口，无客户或生产数据。
-
-</details>
 
 ## 部署架构
 
