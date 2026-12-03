@@ -13,4 +13,4 @@
 
 外部贡献者先 Fork，向本仓库的 `main` 提交 PR。普通 PR 检查使用独立测试配置，不需要仓库密钥、第三方供应商账号或生产访问。提交新增依赖、代码和资产前，请确保有权按适用许可分发，并保留原作者及第三方声明。
 
-[仓库维护规则](docs/repository-maintenance.md)提供本仓可导入的 GitHub 规则、实际检查名和本机防误推钩子；私有预检期间不要把钩子当成服务器端保护。用户可见的变化写进 [CHANGELOG 的「未发布」](CHANGELOG.md)。如何选择修订／次／主版本、合并后对齐前端和发布紧急修复，见[版本策略](docs/versioning.md)。
+[仓库维护规则](docs/repository-maintenance.md)列出已生效的主分支保护、必需检查及本机防误推钩子。钩子可选；未安装也不能绕过 GitHub 的 PR 要求。用户可见的变化写进 [CHANGELOG 的「未发布」](CHANGELOG.md)。如何选择修订／次／主版本、合并后对齐前端和发布紧急修复，见[版本策略](docs/versioning.md)。

@@ -22,9 +22,9 @@
 
 旧的 `Backend build and standalone smoke` 已不再产生，迁移规则时不能保留。手动触发的 `Verify paired release` 是发布门槛，不是每份 PR 的必需检查。GitHub 的[套餐范围](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)和[导入说明](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/managing-rulesets-for-a-repository#importing-a-ruleset)可用于复核操作。
 
-## 私有预检限制
+## 当前生效状态
 
-2026-12-03 以管理员身份核对时，两仓均为私有，`main.protected=false`；规则集和经典保护接口都因套餐限制返回 403。合并方式不会阻止 Git 直推；未读回有效规则前，远端不保证拦截。私有预检阶段只给必要维护者写权限。由所有者手动公开或决定升级支持私有仓保护的套餐，随后导入规则；仓库可见性不会随 PR 或规则文件变更。
+2026-12-03，两仓已公开并验证可匿名克隆。GitHub 对两个 `main` 都返回 `protected=true`；[后端生效规则](https://github.com/Mint-Blue-Lemon/miosen/rules/28632253)要求 9 项检查，[前端生效规则](https://github.com/Mint-Blue-Lemon/miosen-vue/rules/28632346)要求 2 项。两条规则均为 Active、无绕过名单，包括管理员在内都须通过 PR。公开源码不会自动合并候选 PR、创建版本标签或发布 Release。
 
 本地误推另有[防护钩子](../.githooks/pre-push)。在没有自定义 `core.hooksPath` 且没有现有 `pre-push` 的克隆，可用 Git Bash 在仓库根目录安装：
 
