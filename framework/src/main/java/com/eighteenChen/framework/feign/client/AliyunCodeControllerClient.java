@@ -15,7 +15,7 @@ public interface AliyunCodeControllerClient {
      * @return 发送结果
      */
     @PostMapping("common/redis15/generate")
-    Result SendingPhoneCode(String value);
+    Result SendingPhoneCode(@RequestParam("value") String value);
 
 
     /**

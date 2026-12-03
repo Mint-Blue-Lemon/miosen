@@ -1,0 +1,101 @@
+name: miosen-core-standalone
+
+services:
+  bootstrap:
+    image: alpine:3.22
+    entrypoint: ["/bin/sh", "/opt/miosen/init-standalone.sh"]
+    command: [init]
+    network_mode: none
+    volumes:
+      - ./init-standalone.sh:/opt/miosen/init-standalone.sh:ro
+      - backend-credentials:/credentials/backend
+      - mysql-credentials:/credentials/mysql
+      - redis-credentials:/credentials/redis
+
+  mysql:
+    image: mysql:8.4.9
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
+    environment:
+      MYSQL_DATABASE: miosen_core
+      MYSQL_USER: miosen_core
+      MYSQL_PASSWORD_FILE: /run/credentials/password
+      MYSQL_ROOT_HOST: localhost
+      MYSQL_ROOT_PASSWORD_FILE: /run/credentials/root-password
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - mysql-credentials:/run/credentials:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$(cat /run/credentials/password) mysql --protocol=TCP -h 127.0.0.1 -u miosen_core -D miosen_core -N -e 'SELECT 1' >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
+    command: ["sh", "-ec", "exec docker-entrypoint.sh redis-server --appendonly yes --requirepass \"$$(cat /run/credentials/password)\""]
+    volumes:
+      - redis-data:/data
+      - redis-credentials:/run/credentials:ro
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$(cat /run/credentials/password) redis-cli ping | grep -qx PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      CORE_BIND_ADDRESS: 0.0.0.0
+      CORE_DB_URL: jdbc:mysql://mysql:3306/miosen_core?serverTimezone=UTC&characterEncoding=utf8
+      CORE_REDIS_HOST: redis
+      CORE_TENANCY_ENABLED: ${CORE_TENANCY_ENABLED:-false}
+      CORE_REGISTRATION_ENABLED: ${CORE_REGISTRATION_ENABLED:-false}
+      CORE_TENANT_SELF_SERVICE_ENABLED: ${CORE_TENANT_SELF_SERVICE_ENABLED:-false}
+      CORE_FRONTEND_URL: http://127.0.0.1:${CORE_WEB_PORT:-5186}
+    volumes:
+      - backend-credentials:/run/miosen:ro
+      - backend-data:/app/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:18091/actuator/health/readiness"]
+      interval: 5s
+      timeout: 5s
+      retries: 36
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ${CORE_FRONTEND_DIR:-../../../miosen-vue}
+      dockerfile: deploy/docker/Dockerfile
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${CORE_WEB_PORT:-5186}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/login"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+volumes:
+  mysql-data:
+  redis-data:
+  backend-data:
+  backend-credentials:
+  mysql-credentials:
+  redis-credentials:

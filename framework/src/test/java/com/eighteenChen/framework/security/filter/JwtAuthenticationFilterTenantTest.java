@@ -327,6 +327,20 @@ class JwtAuthenticationFilterTenantTest {
     }
 
     @Test
+    void integratedHttpRejectsEvenAValidInternalServiceSignature() throws Exception {
+        JwtAuthenticationFilter filter = createStandaloneFilter(new TenantProperties(), 2);
+        ReflectionTestUtils.setField(filter, "integrated", true);
+        AtomicBoolean invoked = new AtomicBoolean();
+
+        MockHttpServletResponse response = invoke(filter, "", "/secure",
+                internalHeaders("GET", "/secure", "system", Map.of()),
+                (request, servletResponse) -> invoked.set(true));
+
+        assertFalse(invoked.get());
+        assertEquals(401, response.getStatus());
+    }
+
+    @Test
     void anonymousInternalRequestPropagatesSignedTenantContext() throws Exception {
         TenantProperties properties = new TenantProperties();
         properties.setEnabled(true);

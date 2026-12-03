@@ -7,6 +7,7 @@ import com.eighteenChen.ManagementEntity.Api;
 import com.eighteenChen.ManagementEntity.ApiSyncState;
 import com.eighteenChen.framework.common.redis.RedisUtils;
 import com.eighteenChen.framework.security.api.ApiAccessPolicyCache;
+import com.eighteenChen.framework.web.config.CoreApiNamespace;
 import com.eighteenChen.mapper.ApiMapper;
 import com.eighteenChen.mapper.ApiSyncStateMapper;
 import jakarta.annotation.Resource;
@@ -61,6 +62,9 @@ public class ApiSyncService extends ServiceImpl<ApiMapper, Api> {
     @Value("${miosen.release-id:${spring.application.version:0.0.0}}")
     private String releaseId;
 
+    @Value("${miosen.deploy.integrated:false}")
+    private boolean integrated;
+
     /**
      * 服务名的唯一规范形式。接口登记、策略缓存和网关解析统一使用小写服务名，
      * 避免 spring.application.name 大小写不一致（如 Messaging/Payment）时，
@@ -70,8 +74,59 @@ public class ApiSyncService extends ServiceImpl<ApiMapper, Api> {
         return ApiAccessPolicyCache.normalizeServiceName(applicationName);
     }
 
-    public int syncApis() {
+    private String serviceNameForPath(String path) {
         String serviceName = normalizedServiceName();
+        return integrated ? CoreApiNamespace.serviceNameForPath(path, serviceName) : serviceName;
+    }
+
+    public int syncApis() {
+        Map<String, List<Api>> apisByService = discoverApis();
+        if (!integrated) {
+            String serviceName = normalizedServiceName();
+            return syncService(serviceName, apisByService.getOrDefault(serviceName, List.of()));
+        }
+        return apisByService.entrySet().stream()
+                .mapToInt(entry -> syncService(entry.getKey(), entry.getValue()))
+                .sum();
+    }
+
+    private Map<String, List<Api>> discoverApis() {
+        Map<String, List<Api>> apisByService = new LinkedHashMap<>();
+        for (Map.Entry<RequestMappingInfo, HandlerMethod> entry : handlerMapping.getHandlerMethods().entrySet()) {
+            RequestMappingInfo info = entry.getKey();
+            HandlerMethod handler = entry.getValue();
+            Set<RequestMethod> methods = info.getMethodsCondition().getMethods();
+            if (methods.isEmpty()) {
+                methods = Set.of(RequestMethod.GET);
+            }
+            Set<String> patterns = info.getPatternValues();
+            if (patterns.isEmpty() || isFrameworkErrorEndpoint(handler, patterns)) {
+                continue;
+            }
+            for (RequestMethod method : methods) {
+                for (String pattern : patterns) {
+                    String fullPath = contextPath + pattern;
+                    String serviceName = serviceNameForPath(fullPath);
+                    Api api = new Api();
+                    api.setServiceName(serviceName);
+                    api.setHttpMethod(method.name());
+                    api.setPath(fullPath);
+                    api.setApiVersion(resolveApiVersion(info, handler));
+                    api.setDescription(resolveOperationSummary(handler));
+                    api.setModule(resolveTagName(handler));
+                    api.setStatus(0);
+                    api.setPermType(resolveDeclaredPermType(handler));
+                    api.setIsDeprecated(isDeprecated(handler) ? 1 : 0);
+                    api.setDeprecatedNote(isDeprecated(handler) ? "接口已标记 @Deprecated" : null);
+                    api.setSignatureHash(buildSignatureHash(api));
+                    apisByService.computeIfAbsent(serviceName, ignored -> new ArrayList<>()).add(api);
+                }
+            }
+        }
+        return apisByService;
+    }
+
+    private int syncService(String serviceName, List<Api> apis) {
         RLock lock = redissonClient.getLock("api-sync:" + serviceName);
         boolean locked = false;
         try {
@@ -79,53 +134,6 @@ public class ApiSyncService extends ServiceImpl<ApiMapper, Api> {
             if (!locked) {
                 log.info("API同步跳过，已有实例正在同步: serviceName={}", serviceName);
                 return 0;
-            }
-
-            Map<RequestMappingInfo, HandlerMethod> handlerMethods = handlerMapping.getHandlerMethods();
-            List<Api> apis = new ArrayList<>();
-
-            for (Map.Entry<RequestMappingInfo, HandlerMethod> entry : handlerMethods.entrySet()) {
-                RequestMappingInfo info = entry.getKey();
-                HandlerMethod handler = entry.getValue();
-                Set<RequestMethod> methods = info.getMethodsCondition().getMethods();
-                if (methods.isEmpty()) {
-                    methods = Set.of(RequestMethod.GET);
-                }
-                Set<String> patterns = info.getPatternValues();
-                if (patterns.isEmpty()) continue;
-
-                // Spring Boot 内置错误端点（BasicErrorController 的 /error）不是业务接口：
-                // 登记进 sys_api 后会被当成本服务的公开 API，出现 /management/error 之类
-                // 的假接口，且其响应体是框架默认错误结构，容易误导排查。
-                if (isFrameworkErrorEndpoint(handler, patterns)) {
-                    continue;
-                }
-
-                String description = resolveOperationSummary(handler);
-
-                String module = resolveTagName(handler);
-
-                for (RequestMethod method : methods) {
-                    for (String pattern : patterns) {
-                        String fullPath = contextPath + pattern;
-                        Api api = new Api();
-                        api.setServiceName(serviceName);
-                        api.setHttpMethod(method.name());
-                        api.setPath(fullPath);
-                        api.setApiVersion(resolveApiVersion(info, handler));
-                        api.setDescription(description);
-                        api.setModule(module);
-                        api.setStatus(0);
-                        // 新接口默认需要菜单授权；只有显式标注 @PublicApi / @RequiresInternalService
-                        // 的端点才能在首次同步时拿到正确策略，避免“新接口默认 0 且未绑定菜单，
-                        // 导致登录页配置、客户验收页这类必须匿名访问的接口被 403”。
-                        api.setPermType(resolveDeclaredPermType(handler));
-                        api.setIsDeprecated(isDeprecated(handler) ? 1 : 0);
-                        api.setDeprecatedNote(isDeprecated(handler) ? "接口已标记 @Deprecated" : null);
-                        api.setSignatureHash(buildSignatureHash(api));
-                        apis.add(api);
-                    }
-                }
             }
 
             String serviceSignature = buildServiceSignature(apis);
@@ -317,15 +325,16 @@ public class ApiSyncService extends ServiceImpl<ApiMapper, Api> {
         // 路由，再读取它的菜单关系，避免历史重复路由把两套权限并在一起。
         return bestMatchingApis(method, path).stream()
                 .flatMap(api -> baseMapper.findMenuIdsByMethodAndPath(
-                                normalizedServiceName(), api.getHttpMethod(), api.getPath()).stream())
+                                api.getServiceName(), api.getHttpMethod(), api.getPath()).stream())
                 .distinct()
                 .toList();
     }
 
     public int getPermType(String method, String path) {
+        String serviceName = serviceNameForPath(path);
         try {
             List<Object> cachedValues = redisUtils.hMultiGetWithPrefix("",
-                    ApiAccessPolicyCache.indexKey(applicationName),
+                    ApiAccessPolicyCache.indexKey(serviceName),
                     ApiAccessPolicyCache.lookupFields(method, path).stream().map(value -> (Object) value).toList());
             if (cachedValues == null) {
                 cachedValues = List.of();
@@ -347,7 +356,7 @@ public class ApiSyncService extends ServiceImpl<ApiMapper, Api> {
             for (String field : ApiAccessPolicyCache.policyFields(method, path)) {
                 refresh.put(field, String.valueOf(result));
             }
-            redisUtils.hPutAllWithPrefix("", ApiAccessPolicyCache.indexKey(applicationName), refresh);
+            redisUtils.hPutAllWithPrefix("", ApiAccessPolicyCache.indexKey(serviceName), refresh);
         } catch (Exception e) {
             log.warn("写入共享 Redis 接口策略失败: {} {} {} - {}", applicationName, method, path, e.getMessage());
         }
@@ -360,7 +369,7 @@ public class ApiSyncService extends ServiceImpl<ApiMapper, Api> {
     private List<Api> matchingApis(String method, String path) {
         List<String> lookupFields = ApiAccessPolicyCache.lookupFields(method, path);
         return list(new LambdaQueryWrapper<Api>()
-                        .eq(Api::getServiceName, normalizedServiceName())
+                        .eq(Api::getServiceName, serviceNameForPath(path))
                         .eq(Api::getHttpMethod, ApiAccessPolicyCache.normalizeMethod(method))
                         .orderByDesc(Api::getId))
                 .stream()

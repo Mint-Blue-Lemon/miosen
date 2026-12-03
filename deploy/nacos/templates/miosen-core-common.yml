@@ -1,0 +1,24 @@
+# 四个微服务共用；单体也可读取。安装工具会将 @@变量@@ 渲染为 YAML 标量。
+spring:
+  datasource:
+    url: @@CORE_DB_URL@@
+    username: @@CORE_DB_USER@@
+    password: @@CORE_DB_PASSWORD@@
+  data:
+    redis:
+      host: @@CORE_REDIS_HOST@@
+      port: @@CORE_REDIS_PORT@@
+      password: @@CORE_REDIS_PASSWORD@@
+      database: @@CORE_REDIS_DATABASE@@
+
+miosen:
+  config:
+    bundle-version: 1
+  deploy:
+    jwt:
+      secret: @@CORE_JWT_SECRET@@
+  tenant:
+    enabled: @@CORE_TENANCY_ENABLED@@
+
+cors:
+  allowed-origins: @@CORE_ALLOWED_ORIGINS@@

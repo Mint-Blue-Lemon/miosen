@@ -1,0 +1,12 @@
+# 首次管理员密码仅由 CORE_ADMIN_PASSWORD 临时注入，不长期存放在配置中心。
+server:
+  port: @@CORE_SYSTEM_PORT@@
+miosen:
+  config:
+    service: system
+  social:
+    frontend-base-url: @@CORE_FRONTEND_URL@@
+  registration:
+    enabled: @@CORE_REGISTRATION_ENABLED@@
+    password-enabled: @@CORE_REGISTRATION_ENABLED@@
+    tenant-self-service-enabled: @@CORE_TENANT_SELF_SERVICE_ENABLED@@

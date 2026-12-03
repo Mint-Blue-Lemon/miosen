@@ -2,7 +2,9 @@ name: Verify backend
 
 on:
   pull_request:
+    branches: [main]
   push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -10,8 +12,15 @@ permissions:
 
 jobs:
   verify:
+    name: ${{ matrix.discovery == 'nacos' && 'Nacos build and smoke' || 'Backend build and smoke' }} (${{ matrix.topology }}, tenant ${{ matrix.tenancy }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        topology: [standalone, gateway]
+        tenancy: ['false', 'true']
+        discovery: [static, nacos]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -23,3 +32,20 @@ jobs:
           cache: maven
           cache-dependency-path: '**/pom.xml'
       - run: mvn -B -ntp verify
+      - name: Verify Nacos configuration import safety
+        run: python3 -m unittest discover -s scripts/tests -v
+      - name: Start the selected topology and verify API access
+        env:
+          CORE_BACKEND_MODE: ${{ matrix.topology }}
+          CORE_TENANCY_ENABLED: ${{ matrix.tenancy }}
+          CORE_SERVICE_DISCOVERY: ${{ matrix.discovery }}
+        run: bash .github/scripts/smoke-core.sh .
+  container:
+    name: Container quickstart backend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash .github/scripts/smoke-container.sh

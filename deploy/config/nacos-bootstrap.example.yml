@@ -1,0 +1,13 @@
+# 复制到项目外的受控目录，再替换占位符；不要直接拿示例启动。
+# java -jar ... --spring.profiles.active=nacos --spring.config.additional-location=file:/etc/miosen-core/nacos-bootstrap.yml
+CORE_NACOS_SERVER_ADDR: "127.0.0.1:8848"
+CORE_NACOS_CONSOLE_ADDR: "http://127.0.0.1:8080"
+CORE_NACOS_NAMESPACE: "miosen-core-dev"
+CORE_NACOS_GROUP: "MIOSEN_CORE"
+CORE_NACOS_USERNAME: "REPLACE_WITH_NACOS_USER"
+CORE_NACOS_PASSWORD: "REPLACE_WITH_NACOS_PASSWORD"
+# 跨主机部署时设置服务真实可达的内网 IP，并调整绑定地址。
+CORE_NACOS_DISCOVERY_IP: "127.0.0.1"
+CORE_BIND_ADDRESS: "127.0.0.1"
+# 仅首次启动单体或 system 时设置，之后删除：
+# CORE_ADMIN_PASSWORD: "REPLACE_WITH_INITIAL_ADMIN_PASSWORD"

@@ -1,6 +1,7 @@
 package com.eighteenChen.controller;
 
 import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import com.eighteenChen.framework.common.response.Result;
 import io.swagger.v3.oas.annotations.Operation;
@@ -22,6 +23,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 @Tag(name = "Nacos监控")
@@ -32,6 +34,8 @@ public class NacosController {
     private static final int DEFAULT_PAGE_SIZE = 20;
     private static final int MAX_PAGE_SIZE = 200;
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(10);
+    private static final List<String> CONFIG_COLUMNS = List.of(
+            "id", "dataId", "groupName", "namespaceId", "appName", "type", "md5");
 
     private final HttpClient httpClient;
     private final String consoleBaseUrl;
@@ -102,7 +106,28 @@ public class NacosController {
             @RequestParam(defaultValue = "20") int pageSize) {
         Map<String, Object> params = pageParams(pageNo, pageSize);
         addNamespace(params);
-        return fetch("/v3/console/cs/config/list", params, "获取Nacos配置列表失败");
+        try {
+            JSONObject page = (JSONObject) requestConsole("/v3/console/cs/config/list", params);
+            // 远程配置可能含数据库密码、JWT 和通知密钥，只返回列表元数据。
+            JSONArray metadata = new JSONArray();
+            JSONArray items = page.getJSONArray("pageItems");
+            if (items != null) {
+                for (int i = 0; i < items.size(); i++) {
+                    JSONObject entry = items.getJSONObject(i);
+                    JSONObject row = new JSONObject();
+                    for (String key : CONFIG_COLUMNS) {
+                        if (entry.containsKey(key)) {
+                            row.put(key, entry.get(key));
+                        }
+                    }
+                    metadata.add(row);
+                }
+            }
+            return Result.success(Map.of("pageItems", metadata, "totalCount", page.getIntValue("totalCount"),
+                    "pageNumber", page.getIntValue("pageNumber"), "pagesAvailable", page.getIntValue("pagesAvailable")));
+        } catch (Exception exception) {
+            return Result.error("获取Nacos配置列表失败: " + exception.getMessage());
+        }
     }
 
     @Operation(summary = "获取Nacos集群节点")
@@ -241,7 +266,7 @@ public class NacosController {
         while (normalized.endsWith("/")) {
             normalized = normalized.substring(0, normalized.length() - 1);
         }
-        return normalized.endsWith("/nacos") ? normalized : normalized + "/nacos";
+        return normalized;
     }
 
     private static String encode(String value) {

@@ -80,6 +80,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Value("${miosen.deploy.jwt.secret:}")
     private String secret;
 
+    @Value("${miosen.deploy.integrated:false}")
+    private boolean integrated;
+
     public JwtAuthenticationFilter(RedisUtils redisUtils, ApiSyncService apiSyncService, String deployMode,
                                    TenantProperties tenantProperties) {
         this.redisUtils = redisUtils;
@@ -261,6 +264,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 || StrUtil.isNotBlank(signature);
         if (!headersPresent) {
             return new InternalRequestTrust(false, false, null);
+        }
+
+        if (integrated) {
+            return new InternalRequestTrust(true, false, null);
         }
 
         boolean trusted = InternalServiceRequestTrust.verify(

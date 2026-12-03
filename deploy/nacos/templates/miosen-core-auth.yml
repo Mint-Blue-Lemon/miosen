@@ -1,0 +1,10 @@
+server:
+  port: @@CORE_AUTH_PORT@@
+miosen:
+  config:
+    service: auth
+sys:
+  file:
+    local-path: @@CORE_UPLOAD_DIR@@
+  upload:
+    chunk-dir: @@CORE_UPLOAD_CHUNK_DIR@@

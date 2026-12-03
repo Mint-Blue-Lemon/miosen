@@ -23,9 +23,9 @@ spring:
               predicates:
                 - Path=/management/oss/**
               metadata:
-                miosen.gateway.service-name: auth
-                miosen.gateway.external-path-prefix: /management/oss
-                miosen.gateway.downstream-path-prefix: /common/oss
+                "[miosen.gateway.service-name]": auth
+                "[miosen.gateway.external-path-prefix]": /management/oss
+                "[miosen.gateway.downstream-path-prefix]": /common/oss
               filters:
                 - RewritePath=/management/?(?<segment>.*),/common/$\{segment}
             - id: system
@@ -36,3 +36,10 @@ spring:
 server:
   address: ${CORE_BIND_ADDRESS:127.0.0.1}
   port: ${CORE_GATEWAY_PORT:18091}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: nacos
+    import: classpath:core-nacos.yml

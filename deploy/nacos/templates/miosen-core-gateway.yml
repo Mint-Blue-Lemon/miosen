@@ -1,0 +1,7 @@
+# 动态接口权限仍由数据库维护；不在此配置绕过认证的路径。
+server:
+  port: @@CORE_GATEWAY_PORT@@
+miosen:
+  config:
+    service: gateway
+# 路由默认使用 Gateway 中已测试的 lb:// 配置，无需复制整套路由。

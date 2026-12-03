@@ -1,0 +1,38 @@
+# 开发基础设施；应用仍从宿主机运行。变量可直接由当前终端提供。
+name: miosen-core
+services:
+  mysql:
+    image: mysql:8.4.9
+    environment:
+      MYSQL_DATABASE: miosen_core
+      MYSQL_USER: miosen_core
+      MYSQL_PASSWORD: ${CORE_DB_PASSWORD:?请设置独立数据库密码}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    ports:
+      - "127.0.0.1:${CORE_MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+    restart: unless-stopped
+  redis:
+    image: redis:7.4
+    environment:
+      REDIS_PASSWORD: ${CORE_REDIS_PASSWORD:?请设置独立 Redis 密码}
+    command: ["sh", "-c", "exec docker-entrypoint.sh redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
+    ports:
+      - "127.0.0.1:${CORE_REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+volumes:
+  mysql-data:
+  redis-data:

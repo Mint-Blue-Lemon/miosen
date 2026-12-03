@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -38,27 +39,28 @@ class NacosControllerTest {
 
     @Test
     void adaptsNacosThreeConsoleResponses() {
-        respondJson("/nacos/v3/console/ns/service/list", """
+        respondJson("/v3/console/ns/service/list", """
                 {"code":0,"message":"success","data":{"totalCount":1,"pageNumber":1,
                 "pagesAvailable":1,"pageItems":[{"name":"system","groupName":"DEFAULT_GROUP",
                 "clusterCount":1,"ipCount":1,"healthyInstanceCount":1}]}}
                 """);
-        respondJson("/nacos/v3/console/ns/service", """
+        respondJson("/v3/console/ns/service", """
                 {"code":0,"message":"success","data":{"namespaceId":"public",
                 "serviceName":"system","groupName":"DEFAULT_GROUP","protectThreshold":0.0,
                 "ephemeral":true,"metadata":{}}}
                 """);
-        respondJson("/nacos/v3/console/ns/instance/list", """
+        respondJson("/v3/console/ns/instance/list", """
                 {"code":0,"message":"success","data":{"totalCount":1,"pageNumber":1,
                 "pagesAvailable":1,"pageItems":[{"instanceId":"system-1","ip":"127.0.0.1",
                 "port":9091,"healthy":true,"enabled":true,"clusterName":"DEFAULT"}]}}
                 """);
-        respondJson("/nacos/v3/console/cs/config/list", """
+        respondJson("/v3/console/cs/config/list", """
                 {"code":0,"message":"success","data":{"totalCount":1,"pageNumber":1,
                 "pagesAvailable":1,"pageItems":[{"id":"1","dataId":"miosen-common.yml",
-                "groupName":"DEFAULT_GROUP","namespaceId":"public","type":"yaml"}]}}
+                "groupName":"DEFAULT_GROUP","namespaceId":"public","type":"yaml",
+                "content":"password: fixture-secret","encryptedDataKey":"fixture-encryption-key"}]}}
                 """);
-        respondJson("/nacos/v3/console/core/cluster/nodes", """
+        respondJson("/v3/console/core/cluster/nodes", """
                 {"code":0,"message":"success","data":[{"address":"nacos:8848","state":"UP",
                 "extendInfo":{"version":"3.2.3"}}]}
                 """);
@@ -80,17 +82,32 @@ class NacosControllerTest {
         JSONObject instances = (JSONObject) instancesResult.getData();
         assertThat(instances.getJSONArray("pageItems").getJSONObject(0).getIntValue("port")).isEqualTo(9091);
 
-        JSONObject configs = (JSONObject) configsResult.getData();
-        assertThat(configs.getJSONArray("pageItems").getJSONObject(0).getString("dataId"))
-                .isEqualTo("miosen-common.yml");
+        assertThat(configsResult.getCode()).isEqualTo(Constants.CODE_200);
+        Map<?, ?> configs = (Map<?, ?>) configsResult.getData();
+        assertThat(configs.get("totalCount")).isEqualTo(1);
+        assertThat(configs.get("pageNumber")).isEqualTo(1);
+        JSONObject config = ((JSONArray) configs.get("pageItems")).getJSONObject(0);
+        assertThat(config.getString("dataId")).isEqualTo("miosen-common.yml");
+        assertThat(config).doesNotContainKeys("content", "encryptedDataKey");
 
         JSONArray nodes = (JSONArray) clusterResult.getData();
         assertThat(nodes.getJSONObject(0).getString("state")).isEqualTo("UP");
     }
 
     @Test
+    void preservesAnExplicitConsoleContextPath() {
+        respondJson("/custom/v3/console/ns/service/list", """
+                {"code":0,"data":{"totalCount":0,"pageItems":[]}}
+                """);
+        controller = new NacosController(HttpClient.newHttpClient(),
+                "http://127.0.0.1:" + server.getAddress().getPort() + "/custom/",
+                "", "", "", "DEFAULT_GROUP");
+        assertThat(controller.getServices(1, 20).getCode()).isEqualTo(Constants.CODE_200);
+    }
+
+    @Test
     void reportsUpstreamHttpErrorsInsteadOfReturningEmptySuccess() {
-        server.createContext("/nacos/v3/console/ns/service/list", exchange -> {
+        server.createContext("/v3/console/ns/service/list", exchange -> {
             exchange.sendResponseHeaders(404, -1);
             exchange.close();
         });

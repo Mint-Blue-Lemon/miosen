@@ -245,7 +245,7 @@ public class NacosConsoleClient {
         while (normalized.endsWith("/")) {
             normalized = normalized.substring(0, normalized.length() - 1);
         }
-        return normalized.endsWith("/nacos") ? normalized : normalized + "/nacos";
+        return normalized;
     }
 
     private static String encode(String value) {

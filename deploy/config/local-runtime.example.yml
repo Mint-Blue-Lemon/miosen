@@ -1,0 +1,26 @@
+# 不使用 Nacos 时的外部 YAML 示例；同一环境各进程共用，真实文件放项目外。
+# java -jar ... --spring.config.additional-location=file:/etc/miosen-core/runtime.yml
+CORE_DB_URL: "jdbc:mysql://127.0.0.1:3306/miosen_core?serverTimezone=UTC&characterEncoding=utf8"
+CORE_DB_USER: "miosen_core"
+CORE_DB_PASSWORD: "REPLACE_WITH_DATABASE_PASSWORD"
+CORE_REDIS_HOST: "127.0.0.1"
+CORE_REDIS_PORT: 6379
+CORE_REDIS_DATABASE: 1
+CORE_REDIS_PASSWORD: "REPLACE_WITH_REDIS_PASSWORD"
+CORE_JWT_SECRET: "REPLACE_WITH_BASE64_KEY_OF_AT_LEAST_32_BYTES"
+CORE_TENANCY_ENABLED: false
+CORE_REGISTRATION_ENABLED: false
+CORE_TENANT_SELF_SERVICE_ENABLED: false
+# Nginx 同机反代；单体或 Gateway 默认使用同一个入口端口，不同时启动。
+CORE_BIND_ADDRESS: "127.0.0.1"
+CORE_STANDALONE_PORT: 18091
+CORE_ALLOWED_ORIGINS: "https://core.example.com"
+CORE_FRONTEND_URL: "https://core.example.com"
+CORE_UPLOAD_DIR: "/var/lib/miosen-core/uploads"
+CORE_UPLOAD_CHUNK_DIR: "/var/lib/miosen-core/chunks"
+# 静态微服务跨主机部署：按需为各进程设置 CORE_*_PORT 和调用方的 CORE_*_URI。
+# 远程 MySQL：在 CORE_DB_URL 添加 sslMode=VERIFY_IDENTITY，并配置 JVM 信任链。
+# 配置外部通知渠道前，设置独立的 32 字节 Base64 加密密钥：
+# CORE_NOTIFY_MASTER_KEY: "REPLACE_WITH_INDEPENDENT_BASE64_KEY"
+# 仅首次启动单体或 system 时设置，之后删除：
+# CORE_ADMIN_PASSWORD: "REPLACE_WITH_INITIAL_ADMIN_PASSWORD"

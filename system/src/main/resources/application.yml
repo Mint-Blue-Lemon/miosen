@@ -29,3 +29,10 @@ miosen:
     social-enabled: true
     tenant-self-service-enabled: ${CORE_TENANT_SELF_SERVICE_ENABLED:false}
     require-contact-verification: false
+
+---
+spring:
+  config:
+    activate:
+      on-profile: nacos
+    import: classpath:core-nacos.yml

@@ -1,0 +1,37 @@
+# 仅在 nacos profile 下导入；地址、凭据、命名空间必须先于远程配置提供。
+spring:
+  config:
+    import:
+      - nacos:miosen-core-common.yml?refreshEnabled=false
+      - nacos:miosen-core-${spring.application.name}.yml?refreshEnabled=false
+  nacos:
+    server-addr: ${CORE_NACOS_SERVER_ADDR:127.0.0.1:8848}
+    username: ${CORE_NACOS_USERNAME}
+    password: ${CORE_NACOS_PASSWORD}
+    config:
+      enabled: true
+      namespace: ${CORE_NACOS_NAMESPACE:miosen-core-dev}
+      group: ${CORE_NACOS_GROUP:MIOSEN_CORE}
+      file-extension: yml
+      preference: remote
+      refresh-enabled: false
+      import-check:
+        enabled: true
+  cloud:
+    nacos:
+      discovery:
+        enabled: true
+        server-addr: ${spring.nacos.server-addr}
+        username: ${spring.nacos.username}
+        password: ${spring.nacos.password}
+        namespace: ${spring.nacos.config.namespace}
+        group: ${spring.nacos.config.group}
+        ip: ${CORE_NACOS_DISCOVERY_IP:127.0.0.1}
+        metadata:
+          "[server.servlet.context-path]": ${server.servlet.context-path:}
+
+miosen:
+  nacos-monitor:
+    console-addr: ${CORE_NACOS_CONSOLE_ADDR:http://127.0.0.1:8080}
+    namespace: ${spring.nacos.config.namespace}
+    group: ${spring.nacos.config.group}

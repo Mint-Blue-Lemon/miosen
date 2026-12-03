@@ -158,6 +158,7 @@
                         </exclude>
                     </excludes>
                     <mainClass>com.eighteenChen.SystemApplication</mainClass>
+                    <classifier>exec</classifier>
                 </configuration>
             </plugin>
             <plugin>

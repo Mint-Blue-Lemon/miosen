@@ -23,3 +23,5 @@ backups/
 *.p12
 *.jks
 *.kubeconfig
+__pycache__/
+*.pyc

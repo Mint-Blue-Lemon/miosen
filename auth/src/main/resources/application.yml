@@ -15,3 +15,10 @@ sys:
     local-path: ${CORE_UPLOAD_DIR:./data/uploads}
   upload:
     chunk-dir: ${CORE_UPLOAD_CHUNK_DIR:./data/chunks}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: nacos
+    import: classpath:core-nacos.yml
