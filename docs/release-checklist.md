@@ -15,14 +15,14 @@
 - [x] 2026-12-03，两个框架仓库都已公开；未登录可浏览，不使用本机凭据可分别从空目录克隆 `main`。
 - [x] 两仓 `main` 的[服务端规则](repository-maintenance.md#当前生效状态)已启用并读回：仅 PR、无绕过、后端 9 项及前端 2 项必需检查，禁止强推和删除。两仓私密漏洞报告也已开启并核实。
 - [ ] 正式版本发布后，从空目录按相同的发行标签安装两仓，核对两份 Release 中的配套信息。仓库公开不等于版本已发布。
-- [ ] 验证公开前端可以使用工作流默认只读令牌检出；删除后端专用 Actions Secret 和前端只读 Deploy Key，再复跑一次联合验收。不将个人令牌作为永久替代品。
+- 联合验收用 GitHub Actions 默认只读令牌检出公开前端，不需要后端专用 Secret 或前端 Deploy Key。不将个人令牌配进工作流。
 
 ## 固定提交的联合验收
 
 `Verify backend` 使用随仓 Compose 文件验证本地基础设施。使用 Nacos 的发行版本还须通过其中四组 Nacos 检查，并按 [Nacos 配置指南](nacos.md)核对导入、缺失配置时的启动保护及监控信息边界。联合前端验收默认不依赖 Nacos，不能替代这四组接入检查。
 
 1. 确定将要发布的后端和前端完整 SHA。验证 PR 的提交只能说明 PR 通过；Squash 合并后的提交有新 SHA，发行前需按最终配对再跑一次。
-2. 在后端仓库 **Actions → Verify paired release → Run workflow** 选定指向目标后端提交的分支，填写 `frontend_repository`（常规发行填 `Mint-Blue-Lemon/miosen-vue`）和 `frontend_sha`。私有前端可在其 Deploy keys 中登记专用 SSH 公钥，不勾选写权限，在后端 Actions Secrets 将配对私钥命名为 `CORE_FRONTEND_DEPLOY_KEY`；或提供仅有前端仓库 `Contents: read` 的 `CORE_FRONTEND_READ_TOKEN`，两者只需一个。不要使用个人全权限令牌。公开后使用默认只读令牌，按上节清理专用凭据。
+2. 在后端仓库 **Actions → Verify paired release → Run workflow** 选定指向目标后端提交的分支，填写 `frontend_repository`（常规发行填 `Mint-Blue-Lemon/miosen-vue`，也可填公开 Fork）和 40 位 `frontend_sha`。此工作流只支持公开前端仓库；若仓库不可读，先检查可见性和提交是否存在，不要提高令牌权限。
 3. 核对运行摘要里的后端和前端 SHA 都是目标提交。原生四组必须通过：单体／微服务各自在租户关闭、开启时，使用临时 MySQL、Redis 和 Nginx 验收生产包。容器两组也必须通过：从干净的双仓源码构建[全套 Compose](docker-quickstart.md)，验证登录、动态菜单、文件、修改初始密码、退役初始化凭据和重建持久化。任何一边更新后重跑配套验收。
 
 ## 版本记录
