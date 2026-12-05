@@ -115,7 +115,7 @@ docker compose -f deploy/docker/standalone.yml exec -T backend cat /run/miosen/c
 | Maven | 3.9.x，确认其使用 JDK 21 | `mvn -v` |
 | MySQL | 推荐 8.4，使用独立空库和账号 | `mysql --version` |
 | Redis | CI 使用 7.4；为本环境留出独立实例或未占用的逻辑库 | `redis-cli ping`（使用相同的连接配置） |
-| Node.js 与 npm | Node.js 22.18+（22.x）或 24.11+，仅运行前端时需要 | `node -v`、`npm -v` |
+| Node.js 与 npm | 仅源码运行前端时需要，推荐 Node.js 24.x；最低小版本以[配套前端安装说明](https://github.com/Mint-Blue-Lemon/miosen-vue#快速启动)为准 | `node -v`、`npm -v` |
 
 从同一父目录克隆两个仓库。验收或部署使用[已配对的提交](docs/release-checklist.md)；试跑尚未合并的变更时，先检出对应 PR 的提交。
 
