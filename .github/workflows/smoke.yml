@@ -44,8 +44,6 @@ jobs:
           repository: ${{ inputs.frontend_repository }}
           ref: ${{ inputs.frontend_sha }}
           path: frontend
-          token: ${{ secrets.CORE_FRONTEND_READ_TOKEN || github.token }}
-          ssh-key: ${{ secrets.CORE_FRONTEND_DEPLOY_KEY }}
           persist-credentials: false
       - name: Record the exact release pair
         env:
@@ -110,8 +108,6 @@ jobs:
           repository: ${{ inputs.frontend_repository }}
           ref: ${{ inputs.frontend_sha }}
           path: miosen-vue
-          token: ${{ secrets.CORE_FRONTEND_READ_TOKEN || github.token }}
-          ssh-key: ${{ secrets.CORE_FRONTEND_DEPLOY_KEY }}
           persist-credentials: false
       - name: Verify the exact release pair
         env:
