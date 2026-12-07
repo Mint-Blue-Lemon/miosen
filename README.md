@@ -62,6 +62,8 @@
 
 [动态菜单与接口授权指南](docs/dynamic-menu-api.md)包含绑定和角色分配实拍、普通账号验证步骤、三种接口策略、单体与网关的鉴权位置，以及「菜单可见却返回 403」的排查顺序。部分接口还有额外限制，例如删除平台字典仍要求平台管理员身份，绑定按钮不会解除这类限制。
 
+同一路由的新旧业务版本共用一条接口和一份菜单授权，后台可以查看各版本定义及修订。请求版本通过 Spring Framework 7 映射和 LoadBalancer 原生能力选择实例，Nacos 提供实例元数据；旧客户端默认保持 1.0，新版本不会要求管理员复制菜单。配置和发布限制见[接口版本与统一授权](docs/api-versioning.md)。
+
 ## 内置功能
 
 | 功能域 | 可以做什么 | 开箱状态 |
@@ -323,7 +325,7 @@ flowchart LR
 | --- | --- |
 | 后端构建及测试 | 在 `miosen` 运行 `mvn verify`。仅验证单体依赖与产物，可用 `mvn -pl standalone -am verify` |
 | 前端单测及构建 | 在 `miosen-vue` 运行 `npm ci`、`npm run test:unit`、`npm run build`；构建包含类型检查，产物是 `dist/` |
-| 真浏览器验收 | 用独立库运行后端和站点，在前端安装 Chromium 后执行 `npm run test:e2e`；[启动指南](docs/local-start.md#3-前端与验收)列明注册、租户和口令变量。用例写入账号、企业及文件，不对生产库运行 |
+| 真浏览器验收 | 用独立库运行后端和站点，在前端安装 Chromium 后执行 `npm run test:e2e`。逐页验证授权导航和主要查询，另验注册、权限、头像回显、真实改密、分片上传、通知维护及配置凭据不入审计。[启动指南](docs/local-start.md#3-前端与验收)列明环境变量；用例写入测试数据，不对生产库运行 |
 | 后端 PR 检查 | [`Verify backend`](.github/workflows/verify.yml) 验证静态／Nacos、单体／微服务、租户启用／关闭共八组，再单独验证容器后端快速启动 |
 | 双仓发行 | [`Verify paired release`](.github/workflows/smoke.yml) 固定配套提交，运行原生四组和容器两组浏览器验收。私有仓先配置[只读跨仓访问](docs/release-checklist.md#固定提交的联合验收)，公开后无需专用凭据 |
 
@@ -333,7 +335,9 @@ flowchart LR
 | --- | --- |
 | [本地启动](docs/local-start.md) · [部署与升级](docs/deploy.md) | 原生调试、Nginx HTTPS、备份和迁移 |
 | [配置索引](docs/configuration.md) · [Nacos 与基础配置](docs/nacos.md) | 配置来源、变量、模板、导入及故障排查 |
-| [动态菜单与接口授权](docs/dynamic-menu-api.md) · [二次开发](docs/extending-core.md) · [拆分边界](docs/release-boundary.md) | API 登记、页面／按钮绑定、授权验收与数据归属 |
+| [动态菜单与接口授权](docs/dynamic-menu-api.md) · [接口版本与修订](docs/api-versioning.md) · [二次开发](docs/extending-core.md) · [拆分边界](docs/release-boundary.md) | API 登记、定义差异与兼容性检查、页面／按钮绑定、授权验收与数据归属 |
+| [开源后台对标](docs/framework-comparison.md) | 同类框架可借鉴的能力、Miosen 已有实现与 Core 边界 |
+| [文件与通知接入](docs/files-and-notifications.md) | 本地／OSS 上传选择、存储清理、通知配置到收件及可复用联调脚本 |
 | [版本策略](docs/versioning.md) · [发布检查](docs/release-checklist.md) · [变更记录](CHANGELOG.md) | 如何选主／次／修订版本、以 Squash 后的前后端提交配对验收、发布和回补 |
 | [贡献指南](CONTRIBUTING.md) · [仓库维护](docs/repository-maintenance.md) | 分支、PR、必需检查和主分支保护 |
 | [安全问题报告](SECURITY.md) | 私密报告安全问题，不在 Issue 或群聊公开凭据与用户信息 |

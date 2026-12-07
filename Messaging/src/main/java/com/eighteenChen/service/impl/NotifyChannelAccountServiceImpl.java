@@ -10,6 +10,7 @@ import com.eighteenChen.MessagingEntity.dto.NotifyChannelAccountSaveDTO;
 import com.eighteenChen.mapper.NotifyChannelAccountMapper;
 import com.eighteenChen.mapper.NotifyChannelTemplateMapper;
 import com.eighteenChen.security.NotifyCredentialCryptoService;
+import com.eighteenChen.framework.common.exception.ValidationException;
 import com.eighteenChen.service.INotifyChannelAccountService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -68,7 +69,7 @@ public class NotifyChannelAccountServiceImpl
         account.setSslEnabled(request.getSslEnabled() == null ? 0 : request.getSslEnabled());
         account.setStarttlsEnabled(request.getStarttlsEnabled() == null ? 0 : request.getStarttlsEnabled());
         account.setDescription(StrUtil.trim(request.getDescription()));
-        account.setVersion(request.getVersion());
+        account.setVersion(request.getVersion() == null ? account.getVersion() : request.getVersion());
         account.setIsDeleted(0);
 
         if (StrUtil.isNotBlank(request.getSecret())) {
@@ -84,8 +85,10 @@ public class NotifyChannelAccountServiceImpl
                     .eq(NotifyChannelAccount::getIsDeleted, 0)
                     .set(NotifyChannelAccount::getIsDefault, 0));
         }
-        saveOrUpdate(account);
-        return account;
+        if (!saveOrUpdate(account)) {
+            throw new ValidationException("通知渠道账户已变更，请刷新后重试");
+        }
+        return getById(account.getId());
     }
 
     @Override

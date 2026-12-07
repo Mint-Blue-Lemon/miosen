@@ -15,6 +15,18 @@ jobs:
     name: ${{ matrix.discovery == 'nacos' && 'Nacos build and smoke' || 'Backend build and smoke' }} (${{ matrix.topology }}, tenant ${{ matrix.tenancy }})
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    services:
+      redis-test:
+        image: redis:7.4
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s
+          --health-timeout 2s
+          --health-retries 15
+    env:
+      MIOSEN_TEST_REDIS_PORT: '6379'
     strategy:
       fail-fast: false
       matrix:

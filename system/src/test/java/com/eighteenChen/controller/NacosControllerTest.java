@@ -119,6 +119,18 @@ class NacosControllerTest {
         assertThat(result.getData()).isNull();
     }
 
+    @Test
+    void reportsUnconfiguredMonitoringWithoutCallingAConsole() {
+        controller = new NacosController(null, " ", "", "", "", "DEFAULT_GROUP");
+
+        for (Result<Object> result : java.util.List.of(controller.getServices(1, 20),
+                controller.getServiceDetail("system", null), controller.getServiceInstances("system", null, 1, 20),
+                controller.getConfigs(1, 20), controller.getClusterStatus())) {
+            assertThat(result.getCode()).isEqualTo(Constants.CODE_500);
+            assertThat(result.getMsg()).isEqualTo("未配置 Nacos 监控");
+        }
+    }
+
     private void respondJson(String path, String body) {
         server.createContext(path, exchange -> writeJson(exchange, body));
     }

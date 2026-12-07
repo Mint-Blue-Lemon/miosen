@@ -4,6 +4,7 @@ import com.eighteenChen.framework.auth.DeployModeProperties;
 import com.eighteenChen.framework.common.redis.RedisUtils;
 import com.eighteenChen.framework.mybatis.config.TenantProperties;
 import com.eighteenChen.framework.security.filter.JwtAuthenticationFilter;
+import com.eighteenChen.framework.security.api.ApiVersionProperties;
 import com.eighteenChen.framework.web.service.ApiSyncService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -76,12 +77,13 @@ public class SecurityAutoConfig {
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource(
-            @Value("${cors.allowed-origins:http://localhost:*,http://127.0.0.1:*}") String allowedOrigins) {
+            @Value("${cors.allowed-origins:http://localhost:*,http://127.0.0.1:*}") String allowedOrigins,
+            ApiVersionProperties apiVersions) {
 
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowCredentials(true);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "token", "X-Requested-With"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "token", "X-Requested-With", apiVersions.getHeader()));
         config.setMaxAge(3600L);
 
         for (String origin : allowedOrigins.split(",")) {

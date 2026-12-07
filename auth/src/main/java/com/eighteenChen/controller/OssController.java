@@ -1,5 +1,8 @@
 package com.eighteenChen.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import com.eighteenChen.framework.common.response.Constants;
 import com.eighteenChen.framework.security.context.SecurityUtils;
 import com.eighteenChen.framework.security.annotation.LoginRequired;
@@ -21,6 +24,7 @@ import java.util.Map;
  */
 @Slf4j
 @RestController
+@Tag(name = "文件管理")
 public class OssController {
 
     private final FileStorageFactory fileStorageFactory;
@@ -30,6 +34,7 @@ public class OssController {
     }
 
     @LoginRequired
+    @Operation(summary = "获取 OSS 上传凭证（兼容入口）")
     @RequestMapping("/oss/policy")
     public Result policy() {
         FileStorageStrategy strategy;

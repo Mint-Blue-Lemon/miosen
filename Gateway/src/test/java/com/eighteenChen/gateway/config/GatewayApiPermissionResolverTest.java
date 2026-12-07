@@ -26,6 +26,22 @@ import static org.mockito.Mockito.when;
 
 class GatewayApiPermissionResolverTest {
 
+    @Test void aMissingVersionPolicyCannotUseThePublicPolicyOfAnotherVersion() {
+        var redis = mock(ReactiveStringRedisTemplate.class);
+        var resolver = new GatewayApiPermissionResolver(redis, "2s");
+        org.springframework.test.util.ReflectionTestUtils.setField(resolver, "snapshotLoaded", true);
+        @SuppressWarnings("unchecked")
+        var snapshot = (Map<String, Map<String, Integer>>) org.springframework.test.util.ReflectionTestUtils.getField(resolver, "policySnapshot");
+        snapshot.put("system", Map.of("1.0.0|GET:/management/fixture", 2));
+        Route route = mock(Route.class);
+        when(route.getUri()).thenReturn(java.net.URI.create("lb://system"));
+        when(route.getMetadata()).thenReturn(Map.of());
+        var request = MockServerWebExchange.from(MockServerHttpRequest.get("/management/fixture").header("X-API-Version", "2.0"));
+        request.getAttributes().put(ServerWebExchangeUtils.GATEWAY_ROUTE_ATTR, route);
+        assertEquals(ApiAccessPolicyCache.POLICY_DISABLED, resolver.resolve(request).block());
+        org.mockito.Mockito.verifyNoInteractions(redis);
+    }
+
     @Test
     void shippedOssRoutePreservesLiteralMetadataKeys() throws IOException {
         var sources = new YamlPropertySourceLoader().load("gateway", new ClassPathResource("application.yml"));

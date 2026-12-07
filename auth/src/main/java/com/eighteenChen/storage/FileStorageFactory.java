@@ -2,6 +2,7 @@ package com.eighteenChen.storage;
 
 import com.eighteenChen.ManagementEntity.UploadConfig;
 import com.eighteenChen.mapper.UploadConfigMapper;
+import com.eighteenChen.framework.web.service.FileStorageCleanup;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -11,6 +12,7 @@ import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Map;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
@@ -18,7 +20,7 @@ import java.util.function.Function;
  * 文件存储策略工厂
  */
 @Component
-public class FileStorageFactory {
+public class FileStorageFactory implements FileStorageCleanup {
 
     @Resource
     private UploadConfigMapper uploadConfigMapper;
@@ -144,6 +146,20 @@ public class FileStorageFactory {
      */
     public static void registerBuilder(String type, Function<UploadConfig, FileStorageStrategy> builder) {
         BUILDERS.put(type.toLowerCase(Locale.ROOT), builder);
+    }
+
+    @Override
+    public void deleteBatch(Long configId, List<String> urls) {
+        if (configId == null || configId <= 0) {
+            // 无配置 ID 的文件来自内置本地策略，不随当前默认存储变化。
+            getStrategy(new UploadConfig()).deleteBatch(urls);
+            return;
+        }
+        UploadConfig config = uploadConfigMapper.selectById(configId);
+        if (config == null) {
+            throw new IllegalStateException("文件所属存储配置不存在，无法删除物理文件");
+        }
+        getStrategy(config).deleteBatch(urls);
     }
 
     private record StrategyCacheEntry(Long version, FileStorageStrategy strategy) {

@@ -29,7 +29,7 @@ public class UploadConfigController {
     private IUploadConfigService uploadConfigService;
 
     @Operation(summary = "新增或修改上传配置")
-    @OperationLog(title = "上传配置管理", businessType = "UPDATE")
+    @OperationLog(title = "上传配置管理", businessType = "UPDATE", saveParam = false)
     @PlatformAdminOnly
     @PostMapping
     public Result save(@RequestBody @Valid UploadConfigSaveDTO request) {

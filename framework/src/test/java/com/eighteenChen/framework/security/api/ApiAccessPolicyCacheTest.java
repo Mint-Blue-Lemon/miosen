@@ -15,17 +15,17 @@ class ApiAccessPolicyCacheTest {
     void exactPathIsCheckedBeforeVariableAndCatchAllPaths() {
         List<String> fields = ApiAccessPolicyCache.lookupFields("get", "/management/user/42");
 
-        assertEquals("GET:/management/user/42", fields.get(0));
-        assertTrue(fields.indexOf("GET:/management/user/*") > 0);
-        assertTrue(fields.indexOf("GET:/management/user/**") > fields.indexOf("GET:/management/user/*"));
+        assertEquals("1.0.0|GET:/management/user/42", fields.get(0));
+        assertTrue(fields.indexOf("1.0.0|GET:/management/user/*") > 0);
+        assertTrue(fields.indexOf("1.0.0|GET:/management/user/**") > fields.indexOf("1.0.0|GET:/management/user/*"));
     }
 
     @Test
     void variableApiProducesAStableWildcardField() {
         Set<String> fields = ApiAccessPolicyCache.policyFields("GET", "/management/user/{id}");
 
-        assertTrue(fields.contains("GET:/management/user/{id}"));
-        assertTrue(fields.contains("GET:/management/user/*"));
+        assertTrue(fields.contains("1.0.0|GET:/management/user/{id}"));
+        assertTrue(fields.contains("1.0.0|GET:/management/user/*"));
     }
 
     @Test

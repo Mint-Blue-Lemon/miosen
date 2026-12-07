@@ -1743,6 +1743,10 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
             if (menu == null || !isMenuAllowed(menu, effectiveMenuIds)) {
                 continue;
             }
+            if (!tenantProperties.isEnabled() && ("/tenant-management".equals(menu.getPath())
+                    || "system/tenant/index".equals(menu.getPagePath()))) {
+                continue;
+            }
             Menu copy = copyMenu(menu);
             copy.setChildren(filterAccessibleMenus(menu.getChildren(), effectiveMenuIds));
             result.add(copy);

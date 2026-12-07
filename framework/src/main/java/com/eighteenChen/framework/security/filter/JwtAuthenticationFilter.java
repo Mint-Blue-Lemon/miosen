@@ -230,7 +230,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         int policy;
         try {
-            policy = apiSyncService.getPermType(request.getMethod(), request.getRequestURI());
+            policy = apiSyncService.getPermType(request);
+        } catch (IllegalArgumentException invalidVersion) {
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            return;
         } catch (Exception e) {
             log.error("读取接口访问策略失败: {} {}", request.getMethod(), request.getRequestURI(), e);
             sendServiceUnavailable(response, "接口访问策略暂不可用，请稍后重试");

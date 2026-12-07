@@ -1,6 +1,5 @@
-package com.eighteenChen.listener;
+package com.eighteenChen.framework.web.event;
 
-import com.eighteenChen.framework.web.event.OperationLogEvent;
 import com.eighteenChen.mapper.OperLogMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.ContextClosedEvent;

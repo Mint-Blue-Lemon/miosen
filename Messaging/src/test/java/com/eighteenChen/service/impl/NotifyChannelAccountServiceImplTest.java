@@ -6,6 +6,7 @@ import com.eighteenChen.MessagingEntity.dto.NotifyChannelAccountSaveDTO;
 import com.eighteenChen.mapper.NotifyChannelAccountMapper;
 import com.eighteenChen.mapper.NotifyChannelTemplateMapper;
 import com.eighteenChen.security.NotifyCredentialCryptoService;
+import com.eighteenChen.framework.common.exception.ValidationException;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -16,6 +17,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.doAnswer;
 
 class NotifyChannelAccountServiceImplTest {
 
@@ -24,12 +28,12 @@ class NotifyChannelAccountServiceImplTest {
         NotifyCredentialCryptoService cryptoService = mock(NotifyCredentialCryptoService.class);
         NotifyChannelTemplateMapper templateMapper = mock(NotifyChannelTemplateMapper.class);
         NotifyChannelAccountMapper accountMapper = mock(NotifyChannelAccountMapper.class);
-        NotifyChannelAccountServiceImpl service = new NotifyChannelAccountServiceImpl(cryptoService, templateMapper);
+        NotifyChannelAccountServiceImpl service = spy(new NotifyChannelAccountServiceImpl(cryptoService, templateMapper));
         ReflectionTestUtils.setField(service, "baseMapper", accountMapper);
 
         NotifyChannelAccount existing = emailAccount();
         when(accountMapper.selectById(7L)).thenReturn(existing);
-        when(accountMapper.updateById(any(NotifyChannelAccount.class))).thenReturn(1);
+        doReturn(true).when(service).saveOrUpdate(any(NotifyChannelAccount.class));
 
         NotifyChannelAccountSaveDTO request = emailRequest();
         request.setId(7L);
@@ -40,7 +44,44 @@ class NotifyChannelAccountServiceImplTest {
 
         assertEquals("smtp-user", saved.getUsername());
         assertEquals("encrypted-secret", saved.getSecretCiphertext());
+        assertEquals(2L, saved.getVersion());
         verify(cryptoService, never()).encrypt(any());
+    }
+
+    @Test
+    void staleUpdateDoesNotPretendCredentialsWereSaved() {
+        NotifyChannelAccountMapper accountMapper = mock(NotifyChannelAccountMapper.class);
+        NotifyChannelAccountServiceImpl service = spy(new NotifyChannelAccountServiceImpl(
+                mock(NotifyCredentialCryptoService.class), mock(NotifyChannelTemplateMapper.class)));
+        ReflectionTestUtils.setField(service, "baseMapper", accountMapper);
+        when(accountMapper.selectById(7L)).thenReturn(emailAccount());
+        doReturn(false).when(service).saveOrUpdate(any(NotifyChannelAccount.class));
+        NotifyChannelAccountSaveDTO request = emailRequest();
+        request.setId(7L);
+        request.setVersion(1L);
+
+        assertThrows(ValidationException.class, () -> service.saveAccount(request));
+    }
+
+    @Test
+    void creationReturnsTheDatabaseGeneratedVersion() {
+        NotifyChannelAccountMapper accountMapper = mock(NotifyChannelAccountMapper.class);
+        NotifyCredentialCryptoService cryptoService = mock(NotifyCredentialCryptoService.class);
+        NotifyChannelAccountServiceImpl service = spy(new NotifyChannelAccountServiceImpl(
+                cryptoService, mock(NotifyChannelTemplateMapper.class)));
+        ReflectionTestUtils.setField(service, "baseMapper", accountMapper);
+        NotifyChannelAccount persisted = emailAccount();
+        when(accountMapper.selectById(7L)).thenReturn(persisted);
+        when(cryptoService.encrypt("test-password")).thenReturn("encrypted-secret");
+        doAnswer(invocation -> {
+            invocation.getArgument(0, NotifyChannelAccount.class).setId(7L);
+            return true;
+        }).when(service).saveOrUpdate(any(NotifyChannelAccount.class));
+        NotifyChannelAccountSaveDTO request = emailRequest();
+        request.setUsername("smtp-user");
+        request.setSecret("test-password");
+
+        assertEquals(2L, service.saveAccount(request).getVersion());
     }
 
     @Test
@@ -76,6 +117,7 @@ class NotifyChannelAccountServiceImplTest {
         account.setSslEnabled(1);
         account.setStarttlsEnabled(0);
         account.setIsDeleted(0);
+        account.setVersion(2L);
         return account;
     }
 

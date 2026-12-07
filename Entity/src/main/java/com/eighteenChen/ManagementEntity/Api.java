@@ -25,8 +25,11 @@ public class Api extends BaseEntity<Api> {
     /** 完整路径(含context-path) */
     private String path;
 
-    /** 接口版本（业务版本，如 v1/v2） */
+    /** 汇总展示的业务版本；菜单、权限仍由此逻辑接口统一维护。 */
     private String apiVersion;
+
+    @com.baomidou.mybatisplus.annotation.TableField(exist = false)
+    private java.util.List<String> availableVersions;
 
     /** 接口描述 */
     private String description;
@@ -48,4 +51,16 @@ public class Api extends BaseEntity<Api> {
 
     /** 接口签名哈希，用于增量同步判定 */
     private String signatureHash;
+
+    /** 接口定义修订号，与乐观锁版本和业务版本独立。 */
+    private Long revision;
+
+    private String changeType;
+
+    private java.util.Date changedAt;
+
+    private String contractHash;
+
+    @com.baomidou.mybatisplus.annotation.TableField(select = false)
+    private String contractJson;
 }

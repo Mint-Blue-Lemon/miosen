@@ -1,6 +1,8 @@
 package com.eighteenChen.gateway.config;
 
 import com.eighteenChen.framework.security.api.ApiAccessPolicyCache;
+import com.eighteenChen.framework.security.api.ApiVersionProperties;
+import com.eighteenChen.framework.security.api.ApiVersions;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
@@ -48,6 +50,9 @@ public class GatewayApiPermissionResolver {
 
     private final ReactiveStringRedisTemplate redisTemplate;
     private final Duration lookupTimeout;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private ApiVersionProperties apiVersions = new ApiVersionProperties();
 
     /** serviceName -> (METHOD:path -> policy)。 */
     private final Map<String, Map<String, Integer>> policySnapshot = new ConcurrentHashMap<>();
@@ -145,8 +150,10 @@ public class GatewayApiPermissionResolver {
             return Mono.error(new ApiPolicyUnavailableException("无法识别接口所属服务"));
         }
 
+        String version = ApiVersions.resolve(exchange.getRequest().getHeaders().get(apiVersions.getHeader()),
+                apiVersions.getDefaultVersion());
         List<String> fields = ApiAccessPolicyCache.lookupFields(
-                exchange.getRequest().getMethod().name(), downstreamPath);
+                exchange.getRequest().getMethod().name(), downstreamPath, version);
         Map<String, Integer> policies = policySnapshot.get(
                 ApiAccessPolicyCache.normalizeServiceName(serviceName));
         if (policies != null) {

@@ -1,5 +1,8 @@
 package com.eighteenChen.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.eighteenChen.MessagingEntity.UserNotification;
 import com.eighteenChen.framework.common.annotation.OperationLog;
@@ -15,11 +18,13 @@ import jakarta.annotation.Resource;
 @RestController
 @RequestMapping("notification")
 @Slf4j
+@Tag(name = "我的通知")
 public class UserNotificationController {
 
     @Resource
     private IUserNotificationService userNotificationService;
 
+    @Operation(summary = "查询我的通知")
     @GetMapping("/list")
     public Result list(
             @RequestParam(required = false) Integer isRead,
@@ -30,6 +35,7 @@ public class UserNotificationController {
         return Result.success(page);
     }
 
+    @Operation(summary = "查询未读通知数量")
     @GetMapping("/unread/count")
     public Result getUnreadCount() {
         Long userId = SecurityUtils.getUserId();
@@ -37,6 +43,7 @@ public class UserNotificationController {
     }
 
     @OperationLog(title = "用户通知", businessType = "UPDATE")
+    @Operation(summary = "标记通知已读")
     @PutMapping("/read/{id}")
     public Result markAsRead(@PathVariable Long id) {
         Long userId = SecurityUtils.getUserId();
@@ -44,6 +51,7 @@ public class UserNotificationController {
     }
 
     @OperationLog(title = "用户通知", businessType = "UPDATE")
+    @Operation(summary = "标记全部通知已读")
     @PutMapping("/read/all")
     public Result markAllAsRead() {
         Long userId = SecurityUtils.getUserId();
@@ -52,6 +60,7 @@ public class UserNotificationController {
     }
 
     @OperationLog(title = "用户通知", businessType = "DELETE")
+    @Operation(summary = "删除我的通知")
     @DeleteMapping("/{id}")
     public Result delete(@PathVariable Long id) {
         Long userId = SecurityUtils.getUserId();

@@ -1,5 +1,8 @@
 package com.eighteenChen.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import cn.hutool.captcha.LineCaptcha;
 import com.eighteenChen.framework.common.redis.RedisKeys;
 import com.eighteenChen.framework.common.redis.RedisUtils;
@@ -25,6 +28,7 @@ import java.util.concurrent.TimeUnit;
  */
 @RestController
 @RequestMapping("image")
+@Tag(name = "图形验证码")
 public class KaptchaController {
 
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -42,6 +46,7 @@ public class KaptchaController {
      * @param response HTTP 响应对象
      * @throws IOException 图片输出异常
      */
+    @Operation(summary = "获取图形验证码（兼容入口）")
     @GetMapping("kaptcha")
     public void defaultKaptcha(HttpServletResponse response) throws IOException {
         StringBuilder code = new StringBuilder(CODE_LENGTH);
@@ -62,6 +67,7 @@ public class KaptchaController {
         image.writeTo(response.getOutputStream());
     }
 
+    @Operation(summary = "校验图形验证码（兼容入口）")
     @GetMapping("{code}")
     public Result ifCode(@PathVariable String code) {
         String imgKey = RedisKeys.codeImg(IpAspect.getIp(), DeviceAspect.getDevice());

@@ -24,6 +24,7 @@ import static org.mockito.Mockito.*;
 
 class DeptHierarchyWriteTest {
     private DeptMapper mapper;
+    private UserDeptMapper userDeptMapper;
     private DeptServiceImpl service;
 
     @BeforeAll
@@ -34,7 +35,8 @@ class DeptHierarchyWriteTest {
     @BeforeEach
     void setUp() {
         mapper = mock(DeptMapper.class);
-        service = spy(new DeptServiceImpl(mock(UserDeptMapper.class)));
+        userDeptMapper = mock(UserDeptMapper.class);
+        service = spy(new DeptServiceImpl(userDeptMapper));
         ReflectionTestUtils.setField(service, "baseMapper", mapper);
     }
 
@@ -77,6 +79,71 @@ class DeptHierarchyWriteTest {
         doReturn(dept(10L, 0L, "0")).when(service).getById(10L);
         doReturn(false).when(service).updateById(any(Dept.class));
         assertThrows(ValidationException.class, () -> service.saveOrUpdateWithAncestors(dept(10L, 0L, null)));
+    }
+
+    @Test
+    void editingWithoutReparentingPreservesPathEvenWhenParentIsOutOfScope() {
+        doReturn(dept(10L, 1L, "0,1")).when(service).getById(10L);
+        doReturn(true).when(service).updateById(any(Dept.class));
+
+        Dept patch = dept(10L, 1L, "client-supplied");
+        assertTrue(service.saveOrUpdateWithAncestors(patch));
+        assertEquals("0,1", patch.getAncestors());
+        verify(service, never()).getById(1L);
+        verify(mapper, never()).selectDescendantDeptIds(10L);
+    }
+
+    @Test
+    void omittedParentDoesNotMoveExistingDepartment() {
+        doReturn(dept(10L, 1L, "0,1")).when(service).getById(10L);
+        doReturn(true).when(service).updateById(any(Dept.class));
+
+        Dept patch = dept(10L, null, null);
+        assertTrue(service.saveOrUpdateWithAncestors(patch));
+        assertEquals(1L, patch.getParentId());
+    }
+
+    @Test
+    void movingToAnUnavailableParentIsStillRejected() {
+        doReturn(dept(10L, 1L, "0,1")).when(service).getById(10L);
+        when(mapper.selectDescendantDeptIds(10L)).thenReturn(List.of(10L));
+
+        assertThrows(NotFoundException.class, () -> service.saveOrUpdateWithAncestors(dept(10L, 20L, null)));
+        verify(service, never()).updateById(any(Dept.class));
+    }
+
+    @Test
+    void unavailableDepartmentIsRejectedBeforeCheckingDependencies() {
+        assertThrows(NotFoundException.class, () -> service.removeDeptById(10L));
+        verify(mapper, never()).countChildrenForDeletion(10L);
+        verifyNoInteractions(userDeptMapper);
+    }
+
+    @Test
+    void departmentWithChildrenCannotBeDeleted() {
+        doReturn(dept(10L, 1L, "0,1")).when(service).getById(10L);
+        when(mapper.countChildrenForDeletion(10L)).thenReturn(1L);
+
+        assertThrows(ValidationException.class, () -> service.removeDeptById(10L));
+        verify(service, never()).removeById(10L);
+    }
+
+    @Test
+    void departmentWithMembersCannotBeDeleted() {
+        doReturn(dept(10L, 1L, "0,1")).when(service).getById(10L);
+        when(userDeptMapper.countMembersForDeletion(10L)).thenReturn(1L);
+
+        assertThrows(ValidationException.class, () -> service.removeDeptById(10L));
+        verify(service, never()).removeById(10L);
+    }
+
+    @Test
+    void leafDeletionMustActuallyAffectARow() {
+        doReturn(dept(10L, 1L, "0,1")).when(service).getById(10L);
+        doReturn(true, false).when(service).removeById(10L);
+
+        assertTrue(service.removeDeptById(10L));
+        assertThrows(ValidationException.class, () -> service.removeDeptById(10L));
     }
 
     @Test

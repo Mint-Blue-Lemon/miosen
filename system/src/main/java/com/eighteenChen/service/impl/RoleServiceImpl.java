@@ -250,24 +250,36 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements IR
     @Override
     public boolean removeById(Serializable id) {
         ensureRoleRemovable(id);
-        return super.removeById(id);
+        if (!super.removeById(id)) {
+            throw new ValidationException(Constants.CODE_602, "角色已被删除，请刷新后重试");
+        }
+        return true;
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean removeByIds(Collection<?> ids) {
-        if (ids != null) {
-            for (Object id : ids) {
-                ensureRoleRemovable(id instanceof Serializable serializable ? serializable : null);
-            }
+        if (CollUtil.isEmpty(ids)) {
+            throw new ValidationException(Constants.CODE_700, "请选择要删除的角色");
         }
-        return super.removeByIds(ids);
+        Set<?> uniqueIds = new LinkedHashSet<>(ids);
+        for (Object id : uniqueIds) {
+            ensureRoleRemovable(id instanceof Serializable serializable ? serializable : null);
+        }
+        if (roleMapper.deleteByIds(uniqueIds) != uniqueIds.size()) {
+            throw new ValidationException(Constants.CODE_602, "部分角色已被删除，请刷新后重试");
+        }
+        return true;
     }
 
     private void ensureRoleRemovable(Serializable id) {
         if (id == null) {
-            return;
+            throw new ValidationException(Constants.CODE_700, "角色 ID 不能为空");
         }
         Role role = roleMapper.selectById(id);
+        if (role == null) {
+            throw new ValidationException(Constants.CODE_602, "角色不存在或无权操作，请刷新后重试");
+        }
         assertRoleTenantScope(role);
         if (isManagedDefaultRole(role)) {
             throw new ForbiddenException("企业管理员是系统预置角色，不能删除");
@@ -275,8 +287,7 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements IR
         if (isBuiltinPlatformRole(role)) {
             throw new ForbiddenException("系统内置角色不允许删除");
         }
-        if (role != null && role.getId() != null
-                && roleMapper.countUsersByRoleId(role.getId().longValue()) > 0) {
+        if (roleMapper.countUsersByRoleId(role.getId().longValue()) > 0) {
             throw new ValidationException(Constants.CODE_603, "该角色已分配给用户，请先解除用户关联再删除");
         }
     }

@@ -16,6 +16,12 @@
     </properties>
 
     <dependencies>
+        <!-- 接口名称与模块分组，和 system 使用的注解版本保持一致。 -->
+        <dependency>
+            <groupId>io.swagger.core.v3</groupId>
+            <artifactId>swagger-annotations-jakarta</artifactId>
+            <version>2.2.56</version>
+        </dependency>
         <!-- 邮件 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

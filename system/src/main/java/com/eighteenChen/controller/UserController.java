@@ -34,7 +34,9 @@ import com.eighteenChen.framework.mybatis.config.TenantProperties;
 import com.eighteenChen.Config.RegistrationProperties;
 import com.eighteenChen.AuthEntity.dto.PasswordRegisterDTO;
 import com.eighteenChen.service.PasswordRegistrationService;
+import com.eighteenChen.service.PasswordCaptchaService;
 import jakarta.validation.Valid;
+import jakarta.servlet.http.HttpServletResponse;
 import com.eighteenChen.framework.common.annotation.OperationLog;
 import com.eighteenChen.ManagementEntity.ExportTask;
 import com.eighteenChen.service.IExportTaskService;
@@ -98,6 +100,9 @@ public class UserController {
     @Resource
     PasswordRegistrationService passwordRegistrationService;
 
+    @Resource
+    PasswordCaptchaService passwordCaptchaService;
+
     @Operation(summary = "获取登录页系统配置")
     @GetMapping({"/login", "/login/config"})
     @PublicApi("登录页系统配置：登录前必须可读，仅返回功能开关，不含任何租户数据")
@@ -111,13 +116,24 @@ public class UserController {
                 registrationProperties.isRequireContactVerification(),
                 registrationProperties.isRequireTenantApproval());
         config.setPasswordRegistrationEnabled(passwordRegistrationService.isAvailable());
+        config.setPasswordCaptchaEnabled(passwordCaptchaService.isEnabled());
         return Result.success(config);
+    }
+
+    @Operation(summary = "获取登录注册图形验证码")
+    @GetMapping("/captcha")
+    @PublicApi("登录和注册前获取一次性图形验证码")
+    public Result captcha(@RequestParam PasswordCaptchaService.Purpose purpose, HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-store");
+        return Result.success(passwordCaptchaService.issue(purpose, IpAspect.getIp()));
     }
 
     @Operation(summary = "普通账号注册")
     @PublicApi("公开注册：受注册策略、参数校验和来源限流控制，角色由服务端决定")
     @PostMapping("/register")
     public Result register(@RequestBody @Valid PasswordRegisterDTO request) {
+        passwordCaptchaService.verify(PasswordCaptchaService.Purpose.REGISTER,
+                request.getCaptchaId(), request.getCaptchaCode());
         return Result.success(passwordRegistrationService.register(request, IpAspect.getIp()));
     }
 
@@ -125,7 +141,7 @@ public class UserController {
      * 用户登录接口
      */
     @Operation(summary = "用户登录")
-    @OperationLog(title = "用户管理", businessType = "OTHER")
+    @OperationLog(title = "用户管理", businessType = "OTHER", saveParam = false, saveResult = false)
     @PostMapping("/login")
     public Result login(@RequestBody LoginUser loginUser) {
         try {
@@ -149,6 +165,10 @@ public class UserController {
             }
 
             // 执行登录逻辑
+            passwordCaptchaService.verify(PasswordCaptchaService.Purpose.LOGIN,
+                    loginUser.getCaptchaId(), loginUser.getCaptchaCode());
+            loginUser.setCaptchaId(null);
+            loginUser.setCaptchaCode(null);
             LoginVO login = userService.login(loginUser);
 //            Result loginResult = (Result) login
 //
@@ -231,16 +251,13 @@ public class UserController {
         if(user == null){
             throw new UnauthorizedException(Constants.CODE_1005, "验证信息已过期，请重新登录");
         }
-        if(userIdentity.getCodeType().equals(1)){
-            aliyunCodeControllerClient.SendingPhoneCode(user.getPhone());
-
-        } else if (userIdentity.getCodeType().equals(2)) {
-            emailControllerClient.PathEmailNotice(user.getUsername(),user.getEmail());
+        if (Integer.valueOf(1).equals(userIdentity.getCodeType())) {
+            return aliyunCodeControllerClient.SendingPhoneCode(user.getPhone());
         }
-        else {
-            throw new ValidationException(Constants.CODE_703, "不支持的验证码类型");
+        if (Integer.valueOf(2).equals(userIdentity.getCodeType())) {
+            return emailControllerClient.PathEmailNotice(user.getUsername(), user.getEmail());
         }
-        return Result.success();
+        throw new ValidationException(Constants.CODE_703, "不支持的验证码类型");
     }
 
 
@@ -250,7 +267,7 @@ public class UserController {
      * @return 更新结果
      */
     @Operation(summary = "更新用户信息")
-    @OperationLog(title = "用户管理", businessType = "UPDATE")
+    @OperationLog(title = "用户管理", businessType = "UPDATE", saveParam = false)
     @PostMapping
     public Result updateById(@RequestBody UserUpdateDTO request) {
         return Result.success(userService.saveManagedUser(request));
@@ -273,7 +290,7 @@ public class UserController {
      * @return 修改结果
      */
     @Operation(summary = "修改本人密码")
-    @OperationLog(title = "用户管理", businessType = "UPDATE")
+    @OperationLog(title = "用户管理", businessType = "UPDATE", saveParam = false)
     @LoginRequired
     @PostMapping("/password")
     public Result password(@RequestBody UserPasswordDTO userPasswordDTO) {
@@ -292,7 +309,7 @@ public class UserController {
      * 不能再由同一个请求体中的 id 决定是否绕过本人密码接口的权限策略。
      */
     @Operation(summary = "重置用户密码")
-    @OperationLog(title = "用户管理", businessType = "UPDATE")
+    @OperationLog(title = "用户管理", businessType = "UPDATE", saveParam = false)
     @PostMapping("/{id}/reset-password")
     public Result resetPassword(@PathVariable Long id, @RequestBody UserPasswordDTO userPasswordDTO) {
         if (userPasswordDTO == null) {
@@ -386,6 +403,7 @@ public class UserController {
         return Result.success(list);
     }
 
+    @Operation(summary = "查询用户通知联系方式")
     @GetMapping("/internal/{id}/contact")
     @RequiresInternalService
     public Result<UserContactVO> findContact(@PathVariable Long id) {

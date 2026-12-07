@@ -17,13 +17,13 @@ class ApiSyncServiceTest {
     }
 
     @Test
-    void apiIdentityUsesTheRuntimeServiceMethodAndPathOnly() {
+    void runtimeIdentityIncludesVersionWhileNormalizingTheService() {
         Api api = new Api();
         api.setServiceName("System");
         api.setHttpMethod("get");
         api.setPath("management/user/{id}/");
         api.setApiVersion(null);
 
-        assertEquals("System|GET|/management/user/{id}", ApiSyncService.apiIdentity(api));
+        assertEquals("system|GET|/management/user/{id}|1.0.0", ApiSyncService.apiIdentity(api));
     }
 }

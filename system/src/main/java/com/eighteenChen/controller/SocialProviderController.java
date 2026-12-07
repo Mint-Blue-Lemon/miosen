@@ -31,7 +31,7 @@ public class SocialProviderController {
     }
 
     @Operation(summary = "新增或修改Provider")
-    @OperationLog(title = "第三方登录Provider", businessType = "UPDATE")
+    @OperationLog(title = "第三方登录Provider", businessType = "UPDATE", saveParam = false)
     @PostMapping
     public Result save(@RequestBody @Valid SocialProviderSaveDTO request) {
         return Result.success(socialProviderService.saveOrUpdateProvider(request));

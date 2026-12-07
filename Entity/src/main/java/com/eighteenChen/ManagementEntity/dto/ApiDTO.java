@@ -12,6 +12,7 @@ public class ApiDTO {
     private String httpMethod;
     private String path;
     private String apiVersion;
+    private java.util.List<String> availableVersions;
     private String description;
     private String module;
     private Integer status;
@@ -19,6 +20,9 @@ public class ApiDTO {
     private Integer isDeprecated;
     private String deprecatedNote;
     private String signatureHash;
+    private Long revision;
+    private String changeType;
+    private Date changedAt;
     private Long version;
     private Long createBy;
     private Date createTime;

@@ -1,5 +1,8 @@
 package com.eighteenChen.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.io.FileUtil;
 import com.eighteenChen.framework.common.util.BeanConvert;
@@ -51,6 +54,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/file")
 @RefreshScope
+@Tag(name = "文件管理")
 public class FileController {
 
     private static final Set<String> INLINE_TYPES = Set.of("image/png", "image/jpeg", "image/gif", "image/webp", "image/bmp");
@@ -78,6 +82,7 @@ public class FileController {
      */
     @OperationLog(title = "文件管理", businessType = "INSERT")
     @LoginRequired
+    @Operation(summary = "上传文件")
     @PostMapping("/upload")
     public String upload(@RequestParam MultipartFile file) throws IOException {
         Long userId = requireUserId();
@@ -91,22 +96,23 @@ public class FileController {
         String fileUUID = IdUtil.fastSimpleUUID() + (StrUtil.isBlank(type) ? "" : StrUtil.DOT + type);
 
         String md5 = SecureUtil.md5(file.getInputStream());
+        UploadConfig activeConfig = fileStorageFactory.getDefaultConfig();
 
         // 重复文件检测
         String url;
         Files dbFiles = null;
         if (dedupEnabled) {
-            dbFiles = getFileByMd5(md5);
+            dbFiles = getFileByMd5(md5, activeConfig.getId());
         }
         if (dbFiles != null) {
             url = dbFiles.getUrl();
         } else {
             // 通过策略模式上传
-            url = fileStorageFactory.getDefaultStrategy().upload(file, fileUUID, userId);
+            url = fileStorageFactory.getStrategy(activeConfig).upload(file, fileUUID, userId);
         }
 
         // 存储数据库
-        saveFileRecord(originalFilename, type, size, url, md5);
+        saveFileRecord(originalFilename, type, size, url, md5, activeConfig);
 
         redisUtils.delete(Constants.FILES_KEY);
         return url;
@@ -117,6 +123,7 @@ public class FileController {
      * 前端拿到凭证后直接上传到云存储，不经过服务器
      */
     @LoginRequired
+    @Operation(summary = "获取文件上传凭证")
     @GetMapping("/upload-policy")
     public Result getUploadPolicy(@RequestParam(defaultValue = "0", required = false) long fileSize) {
         Long userId = requireUserId();
@@ -125,7 +132,7 @@ public class FileController {
         }
         FileStorageStrategy strategy = fileStorageFactory.getDefaultStrategy();
         if (!strategy.supportsDirectUpload()) {
-            return Result.error(Constants.CODE_603, "当前存储方式不支持直传，请使用 /file/upload 接口");
+            return Result.success(Map.of("uploadMode", "server"));
         }
         String fileUUID = IdUtil.fastSimpleUUID();
         Map<String, String> policy;
@@ -151,6 +158,7 @@ public class FileController {
      */
     @OperationLog(title = "文件管理", businessType = "INSERT")
     @LoginRequired
+    @Operation(summary = "登记直传文件")
     @PostMapping("/record")
     public Result recordFile(@RequestBody Map<String, Object> params) {
         requireUserId();
@@ -167,7 +175,7 @@ public class FileController {
             return Result.error(Constants.CODE_400, "文件大小必须大于0，单位为字节");
         }
 
-        saveFileRecord(fileName, fileType, size, fileUrl, null);
+        saveFileRecord(fileName, fileType, size, fileUrl, null, fileStorageFactory.getDefaultConfig());
         redisUtils.delete(Constants.FILES_KEY);
         return Result.success(fileUrl);
     }
@@ -175,14 +183,13 @@ public class FileController {
     /**
      * 保存文件记录到数据库
      */
-    private void saveFileRecord(String name, String type, long size, String url, String md5) {
+    private void saveFileRecord(String name, String type, long size, String url, String md5, UploadConfig activeConfig) {
         Files saveFile = new Files();
         saveFile.setName(name);
         saveFile.setType(type);
         saveFile.setSize(toKilobytes(size));
         saveFile.setUrl(url);
         saveFile.setMd5(md5);
-        UploadConfig activeConfig = fileStorageFactory.getDefaultConfig();
         if (activeConfig.getId() != null) {
             saveFile.setStorageConfigId(activeConfig.getId());
         }
@@ -196,6 +203,7 @@ public class FileController {
      * @param response HTTP 响应对象
      * @throws IOException 文件读取异常
      */
+    @Operation(summary = "下载文件")
     @GetMapping("/download/{fileUUID:.+}")
     public void download(@PathVariable String fileUUID, HttpServletResponse response) throws IOException {
         // 安全校验：防止路径穿越攻击
@@ -249,10 +257,16 @@ public class FileController {
      * @param md5 文件摘要
      * @return 文件记录
      */
-    private Files getFileByMd5(String md5) {
+    private Files getFileByMd5(String md5, Long storageConfigId) {
         // 查询文件的md5是否存在
         LambdaQueryWrapper<Files> queryWrapper = new LambdaQueryWrapper<Files>()
-                .eq(Files::getMd5, md5);
+                .eq(Files::getMd5, md5)
+                .eq(Files::getIsDelete, false);
+        if (storageConfigId == null) {
+            queryWrapper.isNull(Files::getStorageConfigId);
+        } else {
+            queryWrapper.eq(Files::getStorageConfigId, storageConfigId);
+        }
         List<Files> filesList = fileMapper.selectList(queryWrapper);
         return filesList.size() == 0 ? null : filesList.get(0);
     }
@@ -261,6 +275,7 @@ public class FileController {
      * 历史路径兼容：GET /file/{fileUUID}（旧数据中头像等地址仍在使用该形式），
      * 转发到标准下载逻辑，避免历史引用 404/403。
      */
+    @Operation(summary = "下载文件（兼容入口）")
     @GetMapping("/{fileUUID:.+}")
     public void downloadLegacy(@PathVariable String fileUUID, HttpServletResponse response) throws IOException {
         download(fileUUID, response);
@@ -268,6 +283,7 @@ public class FileController {
 
     @OperationLog(title = "文件管理", businessType = "UPDATE")
     @LoginRequired
+    @Operation(summary = "修改文件信息")
     @PostMapping("/update")
     public Result update(@RequestBody FileUpdateDTO request) {
         if (request == null || request.getId() == null) {
@@ -285,6 +301,7 @@ public class FileController {
     }
 
     @LoginRequired
+    @Operation(summary = "查询文件详情")
     @GetMapping("/detail/{id}")
     public Result getById(@PathVariable Integer id) {
         Files file = selectActive(id);
@@ -295,6 +312,7 @@ public class FileController {
     }
 
     @OperationLog(title = "文件管理", businessType = "DELETE")
+    @Operation(summary = "删除文件")
     @DeleteMapping("/{id}")
     public Result delete(@PathVariable Integer id) {
         Files files = selectActive(id);
@@ -310,6 +328,7 @@ public class FileController {
     }
 
     @OperationLog(title = "文件管理", businessType = "DELETE")
+    @Operation(summary = "批量删除文件")
     @PostMapping("/del/batch")
     public Result deleteBatch(@RequestBody List<Integer> ids) {
         if (ids == null || ids.isEmpty()) {
@@ -330,12 +349,14 @@ public class FileController {
         if (files.isEmpty()) {
             return Result.error(Constants.CODE_403, "没有可删除的文件（无权操作他人文件）");
         }
+        List<Integer> selectedIds = files.stream().map(Files::getId).toList();
         for (Files file : files) {
-            deletePhysicalFile(file);
+            deletePhysicalFile(file, selectedIds);
         }
         fileMapper.update(null, new LambdaUpdateWrapper<Files>()
                 .in(Files::getId, files.stream().map(Files::getId).toList())
                 .set(Files::getIsDelete, true));
+        redisUtils.delete(Constants.FILES_KEY);
         return Result.success();
     }
 
@@ -377,16 +398,19 @@ public class FileController {
         return userId != null && userId.equals(file.getCreateBy());
     }
     private void deletePhysicalFile(Files file) {
+        if (file == null) return;
+        deletePhysicalFile(file, List.of(file.getId()));
+    }
+
+    private void deletePhysicalFile(Files file, List<Integer> deletingIds) {
         if (file == null || file.getUrl() == null || file.getUrl().isEmpty()) return;
-        try {
-            if (file.getStorageConfigId() != null) {
-                fileStorageFactory.getStrategy(file.getStorageConfigId()).delete(file.getUrl());
-            } else {
-                fileStorageFactory.getDefaultStrategy().delete(file.getUrl());
-            }
-        } catch (Exception e) {
-            // 物理文件删除失败不影响DB标记
+        if (fileMapper.selectCount(new LambdaQueryWrapper<Files>()
+                .eq(Files::getUrl, file.getUrl())
+                .eq(Files::getIsDelete, false)
+                .notIn(Files::getId, deletingIds)) > 0) {
+            return;
         }
+        fileStorageFactory.deleteBatch(file.getStorageConfigId(), List.of(file.getUrl()));
     }
 
     /**
@@ -396,6 +420,7 @@ public class FileController {
      * @param name 文件名称
      * @return 分页文件记录
      */
+    @Operation(summary = "分页查询文件")
     @GetMapping("/page")
     public Result findPage(@RequestParam Integer pageNum,
                            @RequestParam Integer pageSize,
@@ -435,6 +460,7 @@ public class FileController {
     }
 
     @LoginRequired
+    @Operation(summary = "查询文件引用")
     @GetMapping("/{id}/references")
     public Result getReferences(@PathVariable Integer id) {
         if (!canManage(selectActive(id))) {
@@ -447,6 +473,7 @@ public class FileController {
      * 手动触发文件垃圾回收
      */
     @OperationLog(title = "文件管理", businessType = "OTHER")
+    @Operation(summary = "清理无引用文件")
     @PostMapping("/gc")
     public Result triggerGc() {
         int count = fileReferenceService.cleanupOrphanFiles();
