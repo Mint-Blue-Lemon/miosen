@@ -58,8 +58,8 @@ class PermissionAspectTest {
     }
 
     private void stubPaymentConfigurationRoute() {
-        when(apiSyncService.getPermType("GET", PAYMENT_CONFIG_PATH)).thenReturn(0);
-        when(apiSyncService.findMenuIdsByMethodAndPath("GET", PAYMENT_CONFIG_PATH))
+        when(apiSyncService.getPermType(org.mockito.ArgumentMatchers.any(jakarta.servlet.http.HttpServletRequest.class))).thenReturn(0);
+        when(apiSyncService.findMenuIds(org.mockito.ArgumentMatchers.any(jakarta.servlet.http.HttpServletRequest.class)))
                 .thenReturn(List.of(7030L));
     }
 
@@ -98,7 +98,7 @@ class PermissionAspectTest {
         authenticate(7L, "ROLE_TENANT_ADMIN", 7040);
 
         assertThatCode(() -> aspect.doBefore(joinPoint)).doesNotThrowAnyException();
-        verify(apiSyncService, never()).getPermType("POST", "/payment/internal/orders");
+        verify(apiSyncService, never()).getPermType(org.mockito.ArgumentMatchers.any(jakarta.servlet.http.HttpServletRequest.class));
         verify(menuPermissionVersionGuard, never()).requireCurrent(org.mockito.ArgumentMatchers.any());
     }
 

@@ -20,6 +20,18 @@ jobs:
     name: Empty database (${{ matrix.topology }}, tenant ${{ matrix.tenancy }})
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    services:
+      redis-test:
+        image: redis:7.4
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s
+          --health-timeout 2s
+          --health-retries 15
+    env:
+      MIOSEN_TEST_REDIS_PORT: '6379'
     strategy:
       fail-fast: false
       matrix:

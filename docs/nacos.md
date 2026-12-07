@@ -145,6 +145,8 @@ java -jar standalone/target/standalone-1.0-SNAPSHOT.jar --spring.profiles.active
 3. 微服务模式在 Nacos 查看同一命名空间、分组内的四个实例；用后台「Nacos 监控」查看配置列表、服务和节点。后台只返回配置条目的元数据，不下发 YAML 正文或密钥。单体模式没有微服务注册实例是预期行为。
 4. 登录后检查用户列表、菜单、通知、文件；确保通过同源前端入口调用，无需把 Nacos 暴露给浏览器。
 
+API 版本路由由随包配置启用。每个实例设置 `CORE_API_VERSION`，注册元数据键为字面值 `API_VERSION`（YAML 使用 `"[API_VERSION]"` 保留键名），值为单个业务版本，不能填列表或 `1.0+`。网关和 Feign 使用原生版本 supplier，无匹配时不回退；Nacos 模式关闭 LoadBalancer 二次缓存，保留 Nacos 的负载均衡算法。旧调用默认 1.0.0，新版本实例不会替换这个默认。新旧实例的发布步骤和注册时序限制见[接口版本与统一授权](api-versioning.md#发布与回滚)。同一路径各版本共用一个逻辑接口与菜单绑定。
+
 | 故障 | 处理 |
 | --- | --- |
 | Nacos 控制台 404 | Nacos 3 默认为 `http://host:8080/`；自定义路径要显式填写，不自动补 `/nacos` |

@@ -1,5 +1,8 @@
 package com.eighteenChen.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.eighteenChen.MessagingEntity.NotifyDelivery;
 import com.eighteenChen.framework.security.annotation.PlatformAdminOnly;
@@ -24,6 +27,7 @@ import java.util.Map;
 @PlatformAdminOnly
 @RestController
 @RequestMapping("notify/delivery")
+@Tag(name = "通知投递")
 public class NotifyDeliveryController {
 
     private final INotifyDeliveryService deliveryService;
@@ -35,6 +39,7 @@ public class NotifyDeliveryController {
         this.deliveryProcessor = deliveryProcessor;
     }
 
+    @Operation(summary = "分页查询通知投递记录")
     @GetMapping("/page")
     public Result<?> page(@RequestParam(required = false) String configCode,
                           @RequestParam(required = false) String channel,
@@ -47,6 +52,7 @@ public class NotifyDeliveryController {
         return Result.success(page.convert(this::toView));
     }
 
+    @Operation(summary = "查询通知投递详情")
     @GetMapping("/{id}")
     public Result<?> get(@PathVariable Long id) {
         NotifyDelivery delivery = deliveryService.getById(id);
@@ -54,6 +60,7 @@ public class NotifyDeliveryController {
     }
 
     @OperationLog(title = "通知投递", businessType = "UPDATE")
+    @Operation(summary = "重试通知投递")
     @PostMapping("/{id}/retry")
     public Result<?> retry(@PathVariable Long id) {
         if (!deliveryService.prepareManualRetry(id)) {

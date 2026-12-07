@@ -15,6 +15,27 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
     <dependencies>
+        <!-- 用标准 OpenAPI 模型生成定义并检查兼容性，运行时无需额外命令行工具。 -->
+        <dependency>
+            <groupId>io.swagger.core.v3</groupId>
+            <artifactId>swagger-core-jakarta</artifactId>
+            <version>2.2.56</version>
+        </dependency>
+        <dependency>
+            <groupId>org.openapitools.openapidiff</groupId>
+            <artifactId>openapi-diff-core</artifactId>
+            <version>2.1.7</version>
+            <exclusions>
+                <exclusion><groupId>io.swagger.core.v3</groupId><artifactId>swagger-core</artifactId></exclusion>
+                <exclusion><groupId>io.swagger.core.v3</groupId><artifactId>swagger-models</artifactId></exclusion>
+                <exclusion><groupId>io.swagger.core.v3</groupId><artifactId>swagger-annotations</artifactId></exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.semver4j</groupId>
+            <artifactId>semver4j</artifactId>
+            <version>6.1.0</version>
+        </dependency>
         <!-- hutool -->
         <dependency>
             <groupId>cn.hutool</groupId>

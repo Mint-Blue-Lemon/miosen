@@ -1,5 +1,8 @@
 package com.eighteenChen.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import cn.hutool.core.util.StrUtil;
 import com.eighteenChen.MessagingEntity.NotifyChannelAccount;
 import com.eighteenChen.MessagingEntity.dto.NotifyChannelAccountSaveDTO;
@@ -32,6 +35,7 @@ import java.util.Map;
 @PlatformAdminOnly
 @RestController
 @RequestMapping("notify/channel-account")
+@Tag(name = "通知渠道账户")
 public class NotifyChannelAccountController {
 
     private final INotifyChannelAccountService accountService;
@@ -43,6 +47,7 @@ public class NotifyChannelAccountController {
         this.channelDispatcher = channelDispatcher;
     }
 
+    @Operation(summary = "查询通知渠道账户")
     @GetMapping
     public Result<?> list(@RequestParam(required = false) String channel) {
         List<Map<String, Object>> accounts = accountService.listAccounts(channel).stream()
@@ -51,25 +56,29 @@ public class NotifyChannelAccountController {
         return Result.success(accounts);
     }
 
+    @Operation(summary = "查询通知渠道账户详情")
     @GetMapping("/{id}")
     public Result<?> get(@PathVariable Long id) {
         NotifyChannelAccount account = accountService.getById(id);
         return account == null ? Result.error(Constants.CODE_602, "通知渠道账户不存在") : Result.success(toView(account));
     }
 
-    @OperationLog(title = "通知渠道账户", businessType = "UPDATE")
+    @OperationLog(title = "通知渠道账户", businessType = "UPDATE", saveParam = false)
+    @Operation(summary = "新增或修改通知渠道账户")
     @PostMapping
     public Result<?> save(@RequestBody @Valid NotifyChannelAccountSaveDTO request) {
         return Result.success(toView(accountService.saveAccount(request)));
     }
 
     @OperationLog(title = "通知渠道账户", businessType = "DELETE")
+    @Operation(summary = "删除通知渠道账户")
     @DeleteMapping("/{id}")
     public Result<?> delete(@PathVariable Long id) {
         return accountService.deleteAccount(id) ? Result.success() : Result.error(Constants.CODE_602, "通知渠道账户不存在");
     }
 
     @OperationLog(title = "通知渠道账户测试", businessType = "OTHER")
+    @Operation(summary = "测试通知渠道账户")
     @PostMapping("/{id}/test")
     public Result<?> test(@PathVariable Long id, @RequestBody @Valid NotifyChannelAccountTestDTO request) {
         NotifyChannelAccount account = accountService.getById(id);

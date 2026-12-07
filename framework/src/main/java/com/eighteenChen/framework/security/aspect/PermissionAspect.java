@@ -100,7 +100,7 @@ public class PermissionAspect {
         // 查询接口权限类型
         int permType;
         try {
-            permType = apiSyncService.getPermType(method, path);
+            permType = apiSyncService.getPermType(request);
         } catch (Exception e) {
             log.error("查询接口权限类型失败: {} {}", method, path, e);
             throw new ServiceException(Constants.CODE_503, "接口权限服务暂不可用，请稍后重试");
@@ -133,7 +133,7 @@ public class PermissionAspect {
         menuPermissionVersionGuard.requireCurrent(loginUser);
         List<Long> requiredMenuIds;
         try {
-            requiredMenuIds = apiSyncService.findMenuIdsByMethodAndPath(method, path);
+            requiredMenuIds = apiSyncService.findMenuIds(request);
         } catch (Exception e) {
             log.error("查询接口权限失败: {} {}", method, path, e);
             throw new ServiceException(Constants.CODE_503, "接口权限服务暂不可用，请稍后重试");

@@ -21,4 +21,16 @@
             ADD UNIQUE KEY uk_dept_tenant_code (tenant_id, dept_code)
         </sql>
     </changeSet>
+    <changeSet id="core-005-form-dictionaries" author="miosen-core" dbms="mysql">
+        <sqlFile path="005-form-dictionaries.sql" relativeToChangelogFile="true" encoding="UTF-8"/>
+    </changeSet>
+    <changeSet id="core-006-api-revisions" author="miosen-core" dbms="mysql">
+        <sqlFile path="006-api-revisions.sql" relativeToChangelogFile="true" encoding="UTF-8"/>
+    </changeSet>
+    <changeSet id="core-007-api-routing-versions" author="miosen-core" dbms="mysql">
+        <preConditions onFail="HALT" onFailMessage="接口目录存在非语义版本，请先核对 sys_api.api_version">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM sys_api WHERE api_version IS NOT NULL AND LOWER(TRIM(api_version)) NOT IN ('', 'default', '[]', '{}', 'null') AND TRIM(api_version) NOT REGEXP '^[vV]?[0-9]+([.][0-9]+){0,2}[+]?$'</sqlCheck>
+        </preConditions>
+        <sqlFile path="007-api-routing-versions.sql" relativeToChangelogFile="true" encoding="UTF-8"/>
+    </changeSet>
 </databaseChangeLog>

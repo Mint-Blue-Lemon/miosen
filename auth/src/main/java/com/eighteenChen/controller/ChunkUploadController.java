@@ -1,5 +1,8 @@
 package com.eighteenChen.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.crypto.SecureUtil;
@@ -7,6 +10,7 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.eighteenChen.Common.Files;
+import com.eighteenChen.ManagementEntity.UploadConfig;
 import com.eighteenChen.entity.UploadChunk;
 import com.eighteenChen.framework.common.exception.ServiceException;
 import com.eighteenChen.framework.common.redis.RedisKeys;
@@ -55,6 +59,7 @@ import java.util.stream.Collectors;
  */
 @RestController
 @RequestMapping("/file/chunk")
+@Tag(name = "分片上传")
 public class ChunkUploadController {
 
     private static final long SESSION_TTL_HOURS = 24L;
@@ -87,6 +92,7 @@ public class ChunkUploadController {
 
     /** 初始化分片上传。 */
     @LoginRequired
+    @Operation(summary = "初始化分片上传")
     @PostMapping("/init")
     public Result initUpload(@RequestBody InitRequest request) {
         Long userId = requireUserId();
@@ -115,6 +121,7 @@ public class ChunkUploadController {
 
     /** 上传单个分片，重复上传同一分片视为重试并覆盖原分片。 */
     @LoginRequired
+    @Operation(summary = "上传文件分片")
     @PostMapping("/upload")
     public Result uploadChunk(@RequestParam String uploadId,
                                @RequestParam int chunkIndex,
@@ -170,6 +177,7 @@ public class ChunkUploadController {
 
     /** 查询已上传的分片列表，用于断点续传。 */
     @LoginRequired
+    @Operation(summary = "查询已上传分片")
     @GetMapping("/uploaded/{uploadId}")
     public Result getUploadedChunks(@PathVariable String uploadId) {
         Long userId = requireUserId();
@@ -186,6 +194,7 @@ public class ChunkUploadController {
 
     /** 合并分片。 */
     @LoginRequired
+    @Operation(summary = "合并文件分片")
     @PostMapping("/merge")
     public Result mergeChunks(@RequestBody MergeRequest request) throws IOException {
         Long userId = requireUserId();
@@ -236,7 +245,8 @@ public class ChunkUploadController {
             File mergedFile = mergedPath.toFile();
             String md5 = SecureUtil.md5(mergedFile);
             MultipartFile multipartFile = new DiskFileMultipartFile(mergedFile, mergedFileName);
-            String url = fileStorageFactory.getDefaultStrategy().upload(multipartFile, mergedFileName, userId);
+            UploadConfig storageConfig = fileStorageFactory.getDefaultConfig();
+            String url = fileStorageFactory.getStrategy(storageConfig).upload(multipartFile, mergedFileName, userId);
 
             Files fileEntity = new Files();
             fileEntity.setName(session.fileName());
@@ -244,6 +254,7 @@ public class ChunkUploadController {
             fileEntity.setSize(toKilobytes(actualSize));
             fileEntity.setUrl(url);
             fileEntity.setMd5(md5);
+            fileEntity.setStorageConfigId(storageConfig.getId());
             fileEntity.setIsDelete(false);
             fileEntity.setEnable(true);
             fileEntity.setRefCount(0);
@@ -264,6 +275,7 @@ public class ChunkUploadController {
 
     /** 取消上传并清理当前用户自己的分片。 */
     @LoginRequired
+    @Operation(summary = "取消分片上传")
     @DeleteMapping("/cancel/{uploadId}")
     public Result cancelUpload(@PathVariable String uploadId) {
         Long userId = requireUserId();
@@ -275,6 +287,7 @@ public class ChunkUploadController {
 
     /** 获取分片配置。 */
     @LoginRequired
+    @Operation(summary = "获取分片上传配置")
     @GetMapping("/config")
     public Result getConfig() {
         requireUserId();

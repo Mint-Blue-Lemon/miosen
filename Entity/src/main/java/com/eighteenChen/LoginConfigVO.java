@@ -9,6 +9,7 @@ public class LoginConfigVO {
     private boolean tenantEnabled;
     private boolean registrationEnabled;
     private boolean passwordRegistrationEnabled;
+    private boolean passwordCaptchaEnabled;
     private boolean socialRegistrationEnabled;
     private boolean tenantSelfServiceEnabled;
     private boolean invitationEnabled;

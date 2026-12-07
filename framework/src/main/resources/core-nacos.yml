@@ -18,6 +18,9 @@ spring:
       import-check:
         enabled: true
   cloud:
+    loadbalancer:
+      cache:
+        enabled: false
     nacos:
       discovery:
         enabled: true
@@ -28,6 +31,7 @@ spring:
         group: ${spring.nacos.config.group}
         ip: ${CORE_NACOS_DISCOVERY_IP:127.0.0.1}
         metadata:
+          "[API_VERSION]": ${miosen.api-version.instance-version}
           "[server.servlet.context-path]": ${server.servlet.context-path:}
 
 miosen:

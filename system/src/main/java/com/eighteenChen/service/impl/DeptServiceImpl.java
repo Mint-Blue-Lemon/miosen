@@ -2,6 +2,7 @@ package com.eighteenChen.service.impl;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.eighteenChen.framework.common.exception.NotFoundException;
 import com.eighteenChen.framework.common.exception.ValidationException;
 import com.eighteenChen.framework.common.exception.ForbiddenException;
@@ -97,9 +98,9 @@ public class DeptServiceImpl extends ServiceImpl<DeptMapper, Dept> implements ID
         if (dept.getId() != null && existing == null) {
             throw new NotFoundException(Constants.CODE_602, "部门不存在或已删除");
         }
-        Long parentId = dept.getParentId() == null ? 0L : dept.getParentId();
-        boolean parentChanged = existing != null && !Objects.equals(parentId,
-                existing.getParentId() == null ? 0L : existing.getParentId());
+        long previousParentId = existing == null || existing.getParentId() == null ? 0L : existing.getParentId();
+        long parentId = dept.getParentId() == null ? previousParentId : Math.max(0L, dept.getParentId());
+        boolean parentChanged = existing != null && parentId != previousParentId;
         List<Long> subtreeIds = parentChanged ? baseMapper.selectDescendantDeptIds(dept.getId()) : List.of();
         if (Objects.equals(dept.getId(), parentId) || subtreeIds.contains(parentId)) {
             throw new ValidationException("上级部门不能选择自身或下级部门");
@@ -108,11 +109,15 @@ public class DeptServiceImpl extends ServiceImpl<DeptMapper, Dept> implements ID
         LoginUser operator = SecurityUtils.getCheckUser();
         if (operator != null && !DataScopeAccess.canAccessAllTenantData(operator)
                 && (dept.getId() == null || parentChanged)
-                && (dept.getParentId() == null || dept.getParentId() <= 0)) {
+                && parentId == 0L) {
             throw new ForbiddenException("只能在自己可见的部门下新增子部门");
         }
-        if (dept.getParentId() != null && dept.getParentId() > 0) {
-            Dept parent = getById(dept.getParentId());
+        dept.setParentId(parentId);
+        if (existing != null && !parentChanged) {
+            // 可见部门的上级可能不在当前用户的数据范围内，未调整时保留原路径。
+            dept.setAncestors(existing.getAncestors());
+        } else if (parentId > 0) {
+            Dept parent = getById(parentId);
             if (parent == null) {
                 throw new NotFoundException(Constants.CODE_602, "父部门不存在");
             }
@@ -123,10 +128,11 @@ public class DeptServiceImpl extends ServiceImpl<DeptMapper, Dept> implements ID
             String parentAncestors = parent.getAncestors();
             dept.setAncestors((parentAncestors == null || parentAncestors.isBlank() ? "0" : parentAncestors) + "," + parent.getId());
         } else {
-            dept.setParentId(0L);
             dept.setAncestors("0");
         }
-        if (dept.getAncestors().length() > 500) throw new ValidationException("部门层级过深，请选择其他上级部门");
+        if (dept.getAncestors() != null && dept.getAncestors().length() > 500) {
+            throw new ValidationException("部门层级过深，请选择其他上级部门");
+        }
         List<Dept> descendants = List.of();
         if (parentChanged && !subtreeIds.isEmpty()) {
             descendants = baseMapper.selectList(new LambdaQueryWrapper<Dept>().in(Dept::getId, subtreeIds));
@@ -135,7 +141,18 @@ public class DeptServiceImpl extends ServiceImpl<DeptMapper, Dept> implements ID
             }
         }
         if (existing != null && dept.getVersion() == null) dept.setVersion(existing.getVersion());
-        boolean saved = existing == null ? save(dept) : updateById(dept);
+        boolean clearCode = dept.getDeptCode() != null && dept.getDeptCode().isBlank();
+        if (clearCode) dept.setDeptCode(null);
+        boolean saved;
+        if (existing == null) {
+            saved = save(dept);
+        } else if (clearCode && existing.getDeptCode() != null) {
+            saved = update(dept, new LambdaUpdateWrapper<Dept>()
+                    .eq(Dept::getId, dept.getId())
+                    .set(Dept::getDeptCode, null));
+        } else {
+            saved = updateById(dept);
+        }
         if (!saved) throw new ValidationException("部门已被修改或删除，请刷新后重试");
         if (parentChanged) updateDescendantAncestors(dept, descendants);
         return true;
@@ -172,14 +189,21 @@ public class DeptServiceImpl extends ServiceImpl<DeptMapper, Dept> implements ID
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean removeDeptById(Long deptId) {
-        if (baseMapper.countByParentId(deptId) > 0) {
+        if (getById(deptId) == null) {
+            throw new NotFoundException(Constants.CODE_602, "部门不存在或已删除");
+        }
+        if (baseMapper.countChildrenForDeletion(deptId) > 0) {
             throw new ValidationException(Constants.CODE_603, "存在子部门，不允许删除");
         }
-        if (userDeptMapper.countByDeptId(deptId) > 0) {
+        if (userDeptMapper.countMembersForDeletion(deptId) > 0) {
             throw new ValidationException(Constants.CODE_603, "部门下存在用户，不允许删除");
         }
-        return removeById(deptId);
+        if (!removeById(deptId)) {
+            throw new ValidationException("部门未删除，请刷新后重试");
+        }
+        return true;
     }
 
     /**

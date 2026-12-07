@@ -429,8 +429,7 @@ class JwtAuthenticationFilterTenantTest {
 
     private JwtAuthenticationFilter createStandaloneFilter(TenantProperties properties, int policy) {
         ApiSyncService apiSyncService = mock(ApiSyncService.class);
-        when(apiSyncService.getPermType(org.mockito.ArgumentMatchers.anyString(),
-                org.mockito.ArgumentMatchers.anyString())).thenReturn(policy);
+        when(apiSyncService.getPermType(org.mockito.ArgumentMatchers.any(jakarta.servlet.http.HttpServletRequest.class))).thenReturn(policy);
         JwtAuthenticationFilter filter = new JwtAuthenticationFilter(
                 mock(RedisUtils.class), apiSyncService, "standalone", properties);
         ReflectionTestUtils.setField(filter, "secret", TEST_SECRET);

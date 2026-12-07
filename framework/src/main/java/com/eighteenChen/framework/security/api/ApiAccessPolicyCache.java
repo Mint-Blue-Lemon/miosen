@@ -18,10 +18,9 @@ public final class ApiAccessPolicyCache {
 
     /** 接口策略索引统一使用独立命名空间，避免被应用前缀隔离。 */
     /**
-     * v2 从路由唯一策略开始使用。升级键空间可以使旧版本遗留的宽松策略立即失效，
-     * 避免数据库已修复而网关仍命中历史 Redis 缓存。
+     * v3 按业务版本区分策略，旧进程不能读取新版的其他版本权限。
      */
-    public static final String KEY_PREFIX = "miosen:security:api-policy:v2:";
+    public static final String KEY_PREFIX = "miosen:security:api-policy:v3:";
     public static final int PERM_TYPE_AUTHENTICATED = 0;
     public static final int PERM_TYPE_LOGIN_REQUIRED = 1;
     public static final int PERM_TYPE_PUBLIC = 2;
@@ -43,7 +42,12 @@ public final class ApiAccessPolicyCache {
      * 返回 Hash field。field 中保留方法和路径，支持接口路径变量的通配别名。
      */
     public static String field(String method, String path) {
-        return normalizeMethod(method) + ":" + normalizePath(path);
+        return field(method, path, ApiVersions.DEFAULT);
+    }
+
+    public static String field(String method, String path, String apiVersion) {
+        return ApiVersions.normalize(apiVersion == null ? ApiVersions.DEFAULT : apiVersion)
+                + "|" + normalizeMethod(method) + ":" + normalizePath(path);
     }
 
     /**
@@ -51,6 +55,10 @@ public final class ApiAccessPolicyCache {
      * Spring MVC 的 {id} 和 /** 映射会在同步时写入对应的通配别名。
      */
     public static List<String> lookupFields(String method, String path) {
+        return lookupFields(method, path, ApiVersions.DEFAULT);
+    }
+
+    public static List<String> lookupFields(String method, String path, String apiVersion) {
         String normalizedPath = normalizePath(path);
         Set<String> paths = new LinkedHashSet<>();
         paths.add(normalizedPath);
@@ -89,7 +97,7 @@ public final class ApiAccessPolicyCache {
 
         List<String> fields = new ArrayList<>(paths.size());
         for (String candidate : paths) {
-            fields.add(field(method, candidate));
+            fields.add(field(method, candidate, apiVersion));
         }
         return fields;
     }
@@ -98,12 +106,16 @@ public final class ApiAccessPolicyCache {
      * 为一个已登记接口生成精确 field 和路径变量通配 field。
      */
     public static Set<String> policyFields(String method, String path) {
+        return policyFields(method, path, ApiVersions.DEFAULT);
+    }
+
+    public static Set<String> policyFields(String method, String path, String apiVersion) {
         String normalizedPath = normalizePath(path);
         Set<String> fields = new LinkedHashSet<>();
-        fields.add(field(method, normalizedPath));
+        fields.add(field(method, normalizedPath, apiVersion));
 
         String wildcardPath = PATH_VARIABLE.matcher(normalizedPath).replaceAll("*");
-        fields.add(field(method, wildcardPath));
+        fields.add(field(method, wildcardPath, apiVersion));
         return fields;
     }
 

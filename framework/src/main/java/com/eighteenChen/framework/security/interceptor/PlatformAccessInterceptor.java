@@ -117,7 +117,7 @@ public class PlatformAccessInterceptor implements HandlerInterceptor {
 
         int permType;
         try {
-            permType = apiSyncService.getPermType(method, path);
+            permType = apiSyncService.getPermType(request);
         } catch (Exception e) {
             log.error("查询接口权限策略失败: {} {}", method, path, e);
             throw new ServiceException(Constants.CODE_503, "接口权限数据不可用，请稍后重试");
@@ -151,7 +151,7 @@ public class PlatformAccessInterceptor implements HandlerInterceptor {
 
         List<Long> requiredMenuIds;
         try {
-            requiredMenuIds = apiSyncService.findMenuIdsByMethodAndPath(method, path);
+            requiredMenuIds = apiSyncService.findMenuIds(request);
         } catch (Exception e) {
             log.error("查询接口菜单权限失败: {} {}", method, path, e);
             throw new ServiceException(Constants.CODE_503, "接口权限数据不可用，请稍后重试");

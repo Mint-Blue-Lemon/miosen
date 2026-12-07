@@ -370,6 +370,10 @@ public class RedisUtils {
         return redisTemplate.execute(GET_AND_DELETE_SCRIPT, Collections.singletonList(prefix + key));
     }
 
+    public <T> T executeScript(DefaultRedisScript<T> script, List<String> keys, String... args) {
+        return redisTemplate.execute(script, keys.stream().map(key -> prefix + key).toList(), (Object[]) args);
+    }
+
     /**
      * 返回 key 中字符串值的子字符
      *

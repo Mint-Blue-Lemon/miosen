@@ -8,14 +8,20 @@ import com.eighteenChen.AuthEntity.dto.SocialRegisterTenantDTO;
 import com.eighteenChen.AuthEntity.dto.SocialRegisterUserDTO;
 import com.eighteenChen.AuthEntity.dto.SocialUnbindDTO;
 import com.eighteenChen.AuthEntity.dto.TenantInvitationCreateDTO;
+import com.eighteenChen.Config.RegistrationProperties;
 import com.eighteenChen.framework.common.annotation.OperationLog;
+import com.eighteenChen.framework.common.exception.ForbiddenException;
+import com.eighteenChen.framework.common.response.Constants;
 import com.eighteenChen.framework.common.response.Result;
+import com.eighteenChen.framework.security.annotation.PublicApi;
 import com.eighteenChen.framework.web.aspect.DeviceAspect;
 import com.eighteenChen.framework.web.aspect.IpAspect;
 import com.eighteenChen.service.ISocialAuthService;
+import com.eighteenChen.service.social.SocialStateService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -33,6 +39,12 @@ public class SocialAuthController {
 
     @Resource
     private ISocialAuthService socialAuthService;
+
+    @Resource
+    private SocialStateService socialStateService;
+
+    @Resource
+    private RegistrationProperties registrationProperties;
 
     @Operation(summary = "查询启用的第三方登录方式")
     @GetMapping("/providers")
@@ -63,7 +75,9 @@ public class SocialAuthController {
                                  @RequestParam(required = false) String state,
                                  @RequestParam(required = false) String error,
                                  @RequestParam(name = "error_description", required = false) String errorDescription,
-                                 @RequestParam(name = "error_msg", required = false) String errorMessage) {
+                                 @RequestParam(name = "error_msg", required = false) String errorMessage,
+                                 HttpServletResponse response) {
+        privateResponse(response);
         String authorizationCode = StrUtil.blankToDefault(code, authCode);
         String redirectUrl;
         if (StrUtil.isNotBlank(error) || StrUtil.isBlank(authorizationCode) || StrUtil.isBlank(state)) {
@@ -79,6 +93,26 @@ public class SocialAuthController {
         return redirect(redirectUrl);
     }
 
+    @Operation(summary = "兑换第三方登录凭证")
+    @PostMapping("/exchange")
+    @PublicApi("第三方回跳凭证仅限原设备及来源一次性兑换")
+    public Result exchange(@RequestBody LoginTicket request, HttpServletResponse response) {
+        privateResponse(response);
+        if (!registrationProperties.isSocialEnabled()) {
+            throw new ForbiddenException(Constants.CODE_403, "第三方登录已关闭");
+        }
+        return Result.success(socialStateService.exchangeLoginTicket(request.ticket(),
+                DeviceAspect.getDevice(), IpAspect.getIp()));
+    }
+
+    public record LoginTicket(String ticket) {
+    }
+
+    private void privateResponse(HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-store");
+        response.setHeader("Referrer-Policy", "no-referrer");
+    }
+
     private RedirectView redirect(String redirectUrl) {
         RedirectView redirectView = new RedirectView(redirectUrl);
         redirectView.setExposeModelAttributes(false);
@@ -92,7 +126,7 @@ public class SocialAuthController {
     }
 
     @Operation(summary = "绑定已有本地账号")
-    @OperationLog(title = "第三方登录", businessType = "UPDATE")
+    @OperationLog(title = "第三方登录", businessType = "UPDATE", saveParam = false, saveResult = false)
     @PostMapping("/bind")
     public Result bind(@RequestBody @Valid SocialBindDTO request) {
         return Result.success(socialAuthService.bindExistingUser(request,
@@ -100,7 +134,7 @@ public class SocialAuthController {
     }
 
     @Operation(summary = "通过第三方身份创建企业和管理员账号")
-    @OperationLog(title = "第三方企业注册", businessType = "INSERT")
+    @OperationLog(title = "第三方企业注册", businessType = "INSERT", saveParam = false, saveResult = false)
     @PostMapping("/register-tenant")
     public Result registerTenant(@RequestBody @Valid SocialRegisterTenantDTO request) {
         return Result.success(socialAuthService.registerTenant(request,
@@ -108,7 +142,7 @@ public class SocialAuthController {
     }
 
     @Operation(summary = "通过第三方身份创建普通账号")
-    @OperationLog(title = "第三方账号注册", businessType = "INSERT")
+    @OperationLog(title = "第三方账号注册", businessType = "INSERT", saveParam = false, saveResult = false)
     @PostMapping("/register-user")
     public Result registerUser(@RequestBody @Valid SocialRegisterUserDTO request) {
         return Result.success(socialAuthService.registerUser(request,
@@ -116,7 +150,7 @@ public class SocialAuthController {
     }
 
     @Operation(summary = "通过邀请码加入企业")
-    @OperationLog(title = "第三方邀请注册", businessType = "INSERT")
+    @OperationLog(title = "第三方邀请注册", businessType = "INSERT", saveParam = false, saveResult = false)
     @PostMapping("/accept-invitation")
     public Result acceptInvitation(@RequestBody @Valid SocialAcceptInvitationDTO request) {
         return Result.success(socialAuthService.acceptInvitation(request,
@@ -124,7 +158,7 @@ public class SocialAuthController {
     }
 
     @Operation(summary = "创建企业邀请码")
-    @OperationLog(title = "企业成员邀请", businessType = "INSERT")
+    @OperationLog(title = "企业成员邀请", businessType = "INSERT", saveParam = false, saveResult = false)
     @PostMapping("/invitations")
     public Result createInvitation(@RequestBody @Valid TenantInvitationCreateDTO request) {
         return Result.success(socialAuthService.createInvitation(request));

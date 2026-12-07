@@ -1,5 +1,8 @@
 package com.eighteenChen.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import cn.hutool.core.util.StrUtil;
 import com.eighteenChen.MessagingEntity.dto.NotifyUserRequestDTO;
 import com.eighteenChen.framework.common.exception.ServiceException;
@@ -30,6 +33,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("internal/notify")
 @RequiresInternalService
+@Tag(name = "内部通知")
 public class InternalNotifyController {
 
     private final NotifyService notifyService;
@@ -40,6 +44,7 @@ public class InternalNotifyController {
         this.tenantProperties = tenantProperties;
     }
 
+    @Operation(summary = "向用户发送内部通知")
     @PostMapping("/user")
     public Result<Map<String, Boolean>> sendToUser(@RequestBody @Valid NotifyUserRequestDTO request) {
         Long tenantId = resolveTenantId(request.getTenantId());

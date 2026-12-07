@@ -90,6 +90,10 @@ public class RedisKeys {
         return "social:state:" + state;
     }
 
+    public static String socialLoginTicket(String ticket) {
+        return "social:login:ticket:" + ticket;
+    }
+
     public static String socialBindToken(String bindToken) {
         return "social:bind:" + bindToken;
     }

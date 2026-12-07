@@ -34,6 +34,14 @@ public class LoginUser extends User {
 
     private Integer codeType = 0;
 
+    @TableField(exist = false)
+    @ToString.Exclude
+    private String captchaId;
+
+    @TableField(exist = false)
+    @ToString.Exclude
+    private String captchaCode;
+
 
     @Alias("设备类型")
     private String Device;

@@ -12,4 +12,5 @@ public class ApiQueryVO extends PageParam {
     private String serviceName;
     private String apiVersion;
     private Integer isDeprecated;
+    private String changeType;
 }

@@ -1,5 +1,8 @@
 package com.eighteenChen.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import cn.hutool.core.util.StrUtil;
 import lombok.extern.slf4j.Slf4j;
 import com.eighteenChen.LoginUser;
@@ -25,6 +28,7 @@ import jakarta.annotation.Resource;
 @RestController
 @Slf4j
 @RequestMapping("/auth")
+@Tag(name = "身份认证")
 public class AuthController {
     AuthController(){
         log.info("token认证接口加载（支持长短令牌机制）");
@@ -37,6 +41,7 @@ public class AuthController {
      * @param account 账户实体
      * @return TokenResponse 包含 accessToken 和 refreshToken
      */
+    @Operation(summary = "签发登录令牌")
     @PostMapping("/login")
     @RequiresInternalService
     public Result<TokenResponse> login(@RequestBody LoginUser account){
@@ -55,6 +60,7 @@ public class AuthController {
     /**
      * 验证Access Token是否有效
      */
+    @Operation(summary = "验证访问令牌")
     @PostMapping("token")
     @RequiresInternalService
     public boolean checkToken(@RequestBody TokenRequest request){
@@ -64,6 +70,7 @@ public class AuthController {
     /**
      * 获取用户ID
      */
+    @Operation(summary = "读取令牌用户编号")
     @PostMapping("userId")
     @RequiresInternalService
     public Long getUserId(@RequestBody TokenRequest request){
@@ -73,6 +80,7 @@ public class AuthController {
     /**
      * 获取用户角色
      */
+    @Operation(summary = "读取令牌用户角色")
     @PostMapping("role")
     @RequiresInternalService
     public String getRole(@RequestBody TokenRequest request){
@@ -82,6 +90,7 @@ public class AuthController {
     /**
      * 使单个token失效
      */
+    @Operation(summary = "撤销访问令牌")
     @PostMapping("invalidate")
     @RequiresInternalService
     public boolean invalidateToken(@RequestBody TokenRequest request){
@@ -91,6 +100,7 @@ public class AuthController {
     /**
      * 刷新Access Token（使用Refresh Token，带轮转）
      */
+    @Operation(summary = "刷新登录令牌")
     @PostMapping("refresh")
     public Result<TokenResponse> refreshAccessToken(@RequestBody TokenRequest request){
         TokenResponse tokenResponse = authService.refreshAccessToken(request.getRefreshToken());
@@ -103,6 +113,7 @@ public class AuthController {
     /**
      * 注销登录（吊销 Access Token 和 Refresh Token）
      */
+    @Operation(summary = "退出登录")
     @PostMapping("logout")
     public Result<Boolean> logout(@RequestBody TokenRequest request){
         String token = request.getToken();

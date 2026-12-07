@@ -4,7 +4,6 @@ import com.eighteenChen.UserEntity.UserDept;
 import com.baomidou.mybatisplus.annotation.InterceptorIgnore;
 import com.eighteenChen.framework.common.util.spring.TenantUtils;
 import com.eighteenChen.framework.mybatis.mapper.BaseMapperX;
-import com.eighteenChen.framework.mybatis.query.LambdaQueryWrapperX;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -68,8 +67,7 @@ public interface UserDeptMapper extends BaseMapperX<UserDept> {
         return deleteByUserId(userId, TenantUtils.getTenantId());
     }
 
-    default long countByDeptId(Long deptId) {
-        return selectCount(new LambdaQueryWrapperX<UserDept>()
-                .eq(UserDept::getDeptId, deptId));
-    }
+    @InterceptorIgnore(dataPermission = "true")
+    @Select("SELECT COUNT(*) FROM sys_user_dept WHERE dept_id = #{deptId} AND is_deleted = 0")
+    long countMembersForDeletion(@Param("deptId") Long deptId);
 }

@@ -10,6 +10,10 @@ import lombok.Data;
 /** 普通账号注册只接受个人资料和企业开通信息，不接受角色、用户 ID 或租户 ID。 */
 @Data
 public class PasswordRegisterDTO {
+    @lombok.ToString.Exclude
+    private String captchaId;
+    @lombok.ToString.Exclude
+    private String captchaCode;
     @NotBlank(message = "用户名不能为空")
     @Pattern(regexp = "^[A-Za-z0-9_.-]{3,50}$", message = "用户名须为3到50位字母、数字、下划线、点或短横线")
     private String username;

@@ -1,5 +1,8 @@
 package com.eighteenChen.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.eighteenChen.AuthEntity.ApiKey;
@@ -25,6 +28,7 @@ import java.util.List;
 @RestController
 @Slf4j
 @RequestMapping("/auth/api-key")
+@Tag(name = "API 密钥管理")
 public class ApiKeyController {
 
     @Resource
@@ -33,6 +37,7 @@ public class ApiKeyController {
     /**
      * 创建密钥
      */
+    @Operation(summary = "创建 API 密钥")
     @PostMapping("/create")
     public Result<ApiKeyDTO> createKey(@RequestBody ApiKeyCreateDTO request) {
         ApiKey apiKey = BeanConvert.to(ApiKeyCreateDTO.class, ApiKey.class, request);
@@ -42,6 +47,7 @@ public class ApiKeyController {
     /**
      * 批量生成密钥
      */
+    @Operation(summary = "批量生成 API 密钥")
     @PostMapping("/batch")
     public Result<List<ApiKeyDTO>> batchCreate(@RequestBody BatchCreateRequest request) {
         List<ApiKey> keys = apiKeyService.batchCreate(
@@ -59,6 +65,7 @@ public class ApiKeyController {
      * 验证密钥（供Gateway和其他服务调用）
      * 返回密钥绑定的角色信息
      */
+    @Operation(summary = "验证 API 密钥")
     @PostMapping("/validate")
     public Result<ApiKeyDTO> validateKey(@RequestBody ValidateRequest request) {
         ApiKey apiKey = apiKeyService.validateKey(request.getKeySecret());
@@ -71,6 +78,7 @@ public class ApiKeyController {
     /**
      * 分页查询密钥列表
      */
+    @Operation(summary = "分页查询 API 密钥")
     @GetMapping("/list")
     public Result<Page<ApiKeyDTO>> listKeys(@Valid ApiKeyQueryVO query) {
         return Result.success(toApiKeyDtoPage(apiKeyService.listKeys(query.getPageNum(), query.getPageSize(), query.getKeyName(), query.getStatus()), false));
@@ -79,6 +87,7 @@ public class ApiKeyController {
     /**
      * 查询单个密钥详情
      */
+    @Operation(summary = "查询 API 密钥详情")
     @GetMapping("/{id}")
     public Result<ApiKeyDTO> getKey(@PathVariable Long id) {
         ApiKey apiKey = apiKeyService.getById(id);
@@ -91,6 +100,7 @@ public class ApiKeyController {
     /**
      * 更新密钥（名称、描述、过期时间等，不允许修改密钥值）
      */
+    @Operation(summary = "修改 API 密钥")
     @PutMapping("/update")
     public Result<ApiKeyDTO> updateKey(@RequestBody ApiKeyUpdateDTO request) {
         ApiKey apiKey = BeanConvert.to(ApiKeyUpdateDTO.class, ApiKey.class, request);
@@ -100,6 +110,7 @@ public class ApiKeyController {
     /**
      * 删除密钥
      */
+    @Operation(summary = "删除 API 密钥")
     @DeleteMapping("/{id}")
     public Result<Boolean> deleteKey(@PathVariable Long id) {
         return Result.success(apiKeyService.deleteKey(id));
@@ -108,6 +119,7 @@ public class ApiKeyController {
     /**
      * 停用密钥
      */
+    @Operation(summary = "停用 API 密钥")
     @PutMapping("/{id}/disable")
     public Result<Boolean> disableKey(@PathVariable Long id) {
         return Result.success(apiKeyService.toggleStatus(id, 1));
@@ -116,6 +128,7 @@ public class ApiKeyController {
     /**
      * 启用密钥
      */
+    @Operation(summary = "启用 API 密钥")
     @PutMapping("/{id}/enable")
     public Result<Boolean> enableKey(@PathVariable Long id) {
         return Result.success(apiKeyService.toggleStatus(id, 0));

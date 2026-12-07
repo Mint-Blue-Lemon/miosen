@@ -19,6 +19,8 @@ public class ApiSyncState extends BaseEntity<ApiSyncState> {
 
     private String serviceName;
 
+    private String apiVersion;
+
     private String releaseId;
 
     private String appVersion;
@@ -28,4 +30,11 @@ public class ApiSyncState extends BaseEntity<ApiSyncState> {
     private String status;
 
     private Date syncTime;
+
+    /** 部署批次单调递增，回滚也发布一个新批次。 */
+    private Long generation;
+    private String lastAttemptReleaseId;
+    private Date lastAttemptTime;
+    private String lastError;
+    private Integer apiCount;
 }

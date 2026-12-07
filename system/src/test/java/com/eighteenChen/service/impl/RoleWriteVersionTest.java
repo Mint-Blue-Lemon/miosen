@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.eighteenChen.UserEntity.Role;
 import com.eighteenChen.UserEntity.dto.RoleSaveDTO;
 import com.eighteenChen.framework.common.exception.ValidationException;
+import com.eighteenChen.framework.common.response.Constants;
 import com.eighteenChen.mapper.RoleMapper;
 import com.eighteenChen.mapper.RoleMenuMapper;
 import com.eighteenChen.service.IMenuService;
@@ -15,6 +16,10 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -59,6 +64,47 @@ class RoleWriteVersionTest {
         ArgumentCaptor<Role> writes = ArgumentCaptor.forClass(Role.class);
         verify(service).updateById(writes.capture());
         assertEquals(2L, writes.getValue().getVersion());
+    }
+
+    @Test
+    void rejectsTheEntireDeleteBatchWhenOneRoleIsMissing() {
+        when(mapper.selectById(5)).thenReturn(existing());
+
+        ValidationException error = assertThrows(ValidationException.class,
+                () -> service.removeByIds(List.of(5, 6)));
+
+        assertEquals(Constants.CODE_602, error.getCode());
+        verify(mapper, never()).deleteByIds(any());
+    }
+
+    @Test
+    void rejectsNullRoleIdBeforeDeletingAnyRole() {
+        when(mapper.selectById(5)).thenReturn(existing());
+
+        ValidationException error = assertThrows(ValidationException.class,
+                () -> service.removeByIds(Arrays.asList(5, null)));
+
+        assertEquals(Constants.CODE_700, error.getCode());
+        verify(mapper, never()).deleteByIds(any());
+    }
+
+    @Test
+    void deletesEachSelectedRoleOnce() {
+        when(mapper.selectById(5)).thenReturn(existing());
+        when(mapper.deleteByIds(Set.of(5))).thenReturn(1);
+
+        assertTrue(service.removeByIds(List.of(5, 5)));
+        verify(mapper).deleteByIds(Set.of(5));
+    }
+
+    @Test
+    void rejectsDeleteWhenAffectedRowsDoNotMatchSelection() {
+        when(mapper.selectById(5)).thenReturn(existing());
+
+        ValidationException error = assertThrows(ValidationException.class,
+                () -> service.removeByIds(List.of(5)));
+
+        assertEquals(Constants.CODE_602, error.getCode());
     }
 
     private Role existing() {

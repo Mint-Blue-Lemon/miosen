@@ -213,6 +213,8 @@ public class SocialAuthServiceImpl implements ISocialAuthService {
             SocialCallbackResultVO loginResult = TenantUtils.withTenantId(loginContext.tenantId(), () ->
                     tryLoginBoundUser(providerType, profile, device, ip, loginContext.clientType()));
             if (loginResult != null) {
+                String ticket = socialStateService.createLoginTicket(loginResult, device, ip);
+                loginResult.setRedirectUrl(buildFrontendRedirectUrl(loginContext.clientType(), "ticket=" + ticket));
                 return loginResult;
             }
         }
@@ -787,11 +789,6 @@ public class SocialAuthServiceImpl implements ISocialAuthService {
         result.setStatus("LOGIN_SUCCESS");
         result.setClientType(clientType);
         result.setProfileRequired(profileRequired);
-        result.setRedirectUrl(buildFrontendRedirectUrl(clientType,
-                "token=" + encodeQueryValue(tokenResponse.getAccessToken())
-                        + "&refreshToken=" + encodeQueryValue(tokenResponse.getRefreshToken())
-                        + "&expiresIn=" + tokenResponse.getExpiresIn()
-                        + "&profileRequired=" + profileRequired));
         result.setLogin(loginVO);
         return result;
     }

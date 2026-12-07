@@ -49,8 +49,8 @@ public interface DeptMapper extends BaseMapperX<Dept> {
                 .orderByAsc(Dept::getOrderNum));
     }
 
-    default long countByParentId(Long parentId) {
-        return selectCount(new LambdaQueryWrapperX<Dept>()
-                .eq(Dept::getParentId, parentId));
-    }
+    // 仅在确认目标部门可见后检查依赖，租户过滤仍然生效。
+    @InterceptorIgnore(dataPermission = "true")
+    @Select("SELECT COUNT(*) FROM sys_dept WHERE parent_id = #{deptId} AND is_deleted = 0")
+    long countChildrenForDeletion(@Param("deptId") Long deptId);
 }

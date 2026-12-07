@@ -49,9 +49,9 @@ public class NacosController {
 
     @Autowired
     public NacosController(
-            @Value("${miosen.nacos-monitor.console-addr:http://127.0.0.1:8080}") String consoleAddr,
-            @Value("${spring.nacos.username:}") String username,
-            @Value("${spring.nacos.password:}") String password,
+            @Value("${miosen.nacos-monitor.console-addr:}") String consoleAddr,
+            @Value("${miosen.nacos-monitor.username:${spring.nacos.username:${CORE_NACOS_USERNAME:}}}") String username,
+            @Value("${miosen.nacos-monitor.password:${spring.nacos.password:${CORE_NACOS_PASSWORD:}}}") String password,
             @Value("${miosen.nacos-monitor.namespace:}") String namespaceId,
             @Value("${miosen.nacos-monitor.group:DEFAULT_GROUP}") String defaultGroup) {
         this(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build(),
@@ -104,6 +104,7 @@ public class NacosController {
     public Result<Object> getConfigs(
             @RequestParam(defaultValue = "1") int pageNo,
             @RequestParam(defaultValue = "20") int pageSize) {
+        if (consoleBaseUrl.isEmpty()) return notConfigured();
         Map<String, Object> params = pageParams(pageNo, pageSize);
         addNamespace(params);
         try {
@@ -137,11 +138,16 @@ public class NacosController {
     }
 
     private Result<Object> fetch(String path, Map<String, Object> params, String errorPrefix) {
+        if (consoleBaseUrl.isEmpty()) return notConfigured();
         try {
             return Result.success(requestConsole(path, params));
         } catch (Exception exception) {
             return Result.error(errorPrefix + ": " + exception.getMessage());
         }
+    }
+
+    private static Result<Object> notConfigured() {
+        return Result.error("未配置 Nacos 监控");
     }
 
     private Object requestConsole(String path, Map<String, Object> params) throws Exception {
@@ -262,7 +268,7 @@ public class NacosController {
     }
 
     private static String normalizeConsoleBaseUrl(String consoleAddr) {
-        String normalized = isBlank(consoleAddr) ? "http://127.0.0.1:8080" : consoleAddr.trim();
+        String normalized = valueOrEmpty(consoleAddr);
         while (normalized.endsWith("/")) {
             normalized = normalized.substring(0, normalized.length() - 1);
         }

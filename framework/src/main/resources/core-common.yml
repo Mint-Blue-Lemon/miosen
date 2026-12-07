@@ -1,5 +1,12 @@
 spring:
   cloud:
+    loadbalancer:
+      configurations: api-version
+      api-version:
+        header: ${miosen.api-version.header}
+        default: ${miosen.api-version.default-version}
+        required: false
+        fallback-to-available-instances: false
     nacos:
       discovery:
         enabled: false
@@ -47,6 +54,15 @@ management:
         enabled: true
 
 miosen:
+  api-version:
+    header: ${CORE_API_VERSION_HEADER:X-API-Version}
+    default-version: ${CORE_API_DEFAULT_VERSION:1.0.0}
+    instance-version: ${CORE_API_VERSION:1.0.0}
+    supported-versions: ${CORE_API_SUPPORTED_VERSIONS:}
+  release-id: ${CORE_API_RELEASE_ID:${CORE_APP_VERSION:${spring.application.version:0.0.0}}}
+  sys-api:
+    sync:
+      generation: ${CORE_API_GENERATION:0}
   deploy:
     mode: ${CORE_DEPLOY_MODE:gateway}
     jwt:
@@ -55,7 +71,10 @@ miosen:
     key-prefix: "miosen-core:"
   tenant:
     enabled: ${CORE_TENANCY_ENABLED:false}
+  nacos-monitor:
+    console-addr: ${CORE_NACOS_CONSOLE_ADDR:}
   auth:
+    password-captcha-enabled: ${CORE_PASSWORD_CAPTCHA_ENABLED:false}
     access-token-expire: 15m
     refresh-token-expire: 7d
 
@@ -74,9 +93,17 @@ spring:
           instances:
             auth:
               - uri: ${CORE_AUTH_URI:http://127.0.0.1:18092}
+                metadata:
+                  "[API_VERSION]": ${CORE_AUTH_API_VERSION:1.0.0}
             system:
               - uri: ${CORE_SYSTEM_URI:http://127.0.0.1:18093}
+                metadata:
+                  "[API_VERSION]": ${CORE_SYSTEM_API_VERSION:1.0.0}
             messaging:
               - uri: ${CORE_MESSAGING_URI:http://127.0.0.1:18094}
+                metadata:
+                  "[API_VERSION]": ${CORE_MESSAGING_API_VERSION:1.0.0}
             gateway:
               - uri: ${CORE_GATEWAY_URI:http://127.0.0.1:18091}
+                metadata:
+                  "[API_VERSION]": ${CORE_GATEWAY_API_VERSION:1.0.0}
